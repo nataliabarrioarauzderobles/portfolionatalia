@@ -1,13 +1,10 @@
 ---
-// COLABOREMOS: dos caminos arriba y, debajo, la colaboración para espacios explicada para que cada cliente
-// se reconozca enseguida.
-//  · Obras por encargo → lleva a su página (foto, una frase, preguntas frecuentes y WhatsApp).
-//  · Arte para espacios → baja a la sección de abajo (#espacios), con dos puertas:
-//      1. Inmobiliarias e interiorismo (#viviendas): vestir con arte una vivienda en venta, de dos formas:
-//         obra nueva pagando solo la producción, o alquiler de obra del catálogo a precio cerrado por proyecto.
-//         Si el comprador quiere una obra, puede comprarla.
-//      2. Murales (#murales) para restaurantes, hoteles, academias, colegios…, por dentro y por fuera.
-//    Y al final, cómo trabajamos, en tres pasos.
+// COLABOREMOS: dos caminos, sencillos y claros, uno al lado del otro.
+//  · Obras por encargo (para particulares): una obra pensada para ti → lleva a la página de Encargos
+//    (foto, una frase, preguntas frecuentes y WhatsApp).
+//  · Arte para espacios (#espacios), para estudios de arquitectura, interiorismo y empresas:
+//    murales y obra original para hoteles, oficinas, restaurantes, viviendas… → WhatsApp o email para pedir propuesta.
+// Debajo, los murales ya pintados, como aval.
 import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import { textos, type Idioma } from '../../i18n/textos';
@@ -18,249 +15,109 @@ const { idioma } = Astro.props;
 const t = textos[idioma];
 
 const fotoEncargo = imagen('encargos/encargos.jpg');
-const fotoEspacios = imagen('pintura/formas/desglose/desglose-mockup.jpg');
-const fotosVivienda = [
-  { foto: imagen('pintura/formas/desglose/desglose-mockup.jpg'), titulo: 'Desglose' },
-  { foto: imagen('pintura/formas/encuentro/encuentro-mockup.jpg'), titulo: 'Encuentro' },
-  { foto: imagen('pintura/formas/nudo/nudo-mockup.jpg'), titulo: 'Nudo' },
-];
 const fotoMural = imagen('diseno/la-cabezona/01-mural.jpg');
 const fotoLocal = imagen('diseno/la-cabezona/02-local.jpg');
 
 const tx = {
   es: {
-    encargo: 'Obras por encargo',
-    espacios: 'Arte para espacios: inmobiliarias, interiorismo y murales',
-    etiqueta: 'Colaboración para espacios',
-    titulo: 'Arte original para los espacios que vendes, diseñas o abres al público.',
-    puertaViviendas: 'Soy una inmobiliaria o un estudio de interiorismo',
-    puertaMurales: 'Tengo un restaurante, una academia, un colegio…',
-
-    vEtiqueta: 'Inmobiliarias · Interiorismo · Home staging',
-    vTitulo: 'Vestimos con arte la vivienda que vendes.',
-    vIntro: 'Una casa con obra original se ve única en las fotos del anuncio y se recuerda después de la visita. Te propongo dos formas de hacerlo:',
-    opciones: [
-      { titulo: 'Obra nueva para esa vivienda', texto: 'Pinto obra pensada para esa casa: su luz, sus medidas y su paleta. Tú solo pagas la producción de las obras, sin honorarios. La obra sigue siendo mía: cuando la vivienda se vende, la recojo.', pie: 'Solo pagas la producción' },
-      { titulo: 'Alquiler de obra de mi catálogo', texto: 'Te enseño mi catálogo, eliges las piezas que mejor van con la vivienda y las alquilas por un precio cerrado para todo el proyecto, mientras se comercializa.', pie: 'Precio cerrado por proyecto' },
-    ],
-    vNota: 'En los dos casos, si al comprador le enamora una obra, puede quedársela: se la vendo directamente. Antes de llevar nada te envío simulaciones con fotos de la propia vivienda, y me encargo del traslado y el montaje.',
-    vPie: 'Simulaciones de Desglose, Encuentro y Nudo en un interior.',
-    vBoton: 'Pedir una propuesta para una vivienda',
-    vMensaje: 'Hola Natalia, soy de una inmobiliaria / estudio de interiorismo y me gustaría una propuesta de arte para una vivienda.',
-    vAsunto: 'Arte para una vivienda',
-
-    mEtiqueta: 'Restaurantes · Hoteles · Academias · Colegios · Tiendas',
-    mTitulo: 'Murales a medida, por dentro y por fuera.',
-    mTexto: 'Diseño y pinto murales para tu establecimiento: la fachada de una academia de baile, el patio de un colegio, la pared principal de un restaurante o la recepción de un hotel. Trabajamos el proyecto según lo que necesita el espacio: medidas, paleta y lo que quieres contar. Te enseño bocetos y simulaciones antes de pintar.',
-    mAval: 'Ya he pintado murales para el restaurante La Cabezona y para R.A.C.E., en Madrid.',
-    mPieFoto: 'Mural y local de La Cabezona, Madrid.',
-    mPie: 'Presupuesto según proyecto',
-    mBoton: 'Contarme tu espacio',
-    mMensaje: 'Hola Natalia, tengo un espacio (restaurante / academia / colegio…) y me gustaría hablar contigo sobre un mural.',
-    mAsunto: 'Mural para un espacio',
-
+    intro: 'Pinto por encargo para personas y para espacios.',
+    encargoTitulo: 'Obras por encargo',
+    encargoPara: 'Para ti o para tu casa',
+    encargoTexto: 'Una obra única, pensada para ti: me cuentas la idea y el espacio, te envío un boceto con medidas y plazo, y la pinto.',
+    encargoEnlace: 'Encargar una obra',
+    espaciosTitulo: 'Arte para espacios',
+    espaciosPara: 'Para estudios de arquitectura, interiorismo y empresas',
+    espaciosTexto: 'Murales y obra original para hoteles, oficinas, restaurantes, colegios y viviendas. Visito el espacio, preparo una propuesta con bocetos y simulaciones, y la pinto o la instalo.',
+    espaciosEnlace: 'Pedir una propuesta',
+    espaciosMensaje: 'Hola Natalia, tengo un proyecto (hotel / oficina / restaurante / vivienda…) y me gustaría una propuesta de mural u obra para el espacio.',
+    espaciosAsunto: 'Propuesta de arte para un espacio',
     email: 'O por email',
-    pasosTitulo: 'Cómo trabajamos',
-    pasos: [
-      { titulo: 'Conocernos', texto: 'Visito el espacio o me mandas unas fotos, y hablamos de lo que buscas.' },
-      { titulo: 'Propuesta', texto: 'Te envío bocetos o una selección de obras, con simulaciones en tu espacio y las condiciones.' },
-      { titulo: 'Montaje', texto: 'Llevo y cuelgo las obras, o pinto el mural en el sitio.' },
-    ],
+    murales: 'Murales pintados para La Cabezona y R.A.C.E., Madrid.',
   },
   en: {
-    encargo: 'Commissioned works',
-    espacios: 'Art for spaces: real estate, interiors and murals',
-    etiqueta: 'Collaborations for spaces',
-    titulo: 'Original art for the spaces you sell, design or open to the public.',
-    puertaViviendas: "I'm a real estate agency or an interior design studio",
-    puertaMurales: 'I run a restaurant, a dance school, a school…',
-
-    vEtiqueta: 'Real estate · Interiors · Home staging',
-    vTitulo: "Let's dress the home you're selling with art.",
-    vIntro: 'A home with original art looks unique in the listing photos and is remembered after the viewing. I offer two ways to do it:',
-    opciones: [
-      { titulo: 'New work for that home', texto: 'I paint work designed for that house: its light, its sizes and its palette. You only pay for producing the works, with no fees. The works remain mine: when the home is sold, I collect them.', pie: 'You only pay for production' },
-      { titulo: 'Renting work from my catalogue', texto: 'I show you my catalogue, you choose the pieces that suit the home best and rent them for a fixed price for the whole project, while it is on the market.', pie: 'Fixed price per project' },
-    ],
-    vNota: 'Either way, if the buyer falls in love with a work, they can keep it: I sell it to them directly. Before bringing anything, I send you mock-ups with photos of the home itself, and I take care of transport and hanging.',
-    vPie: 'Mock-ups of Desglose, Encuentro and Nudo in an interior.',
-    vBoton: 'Ask for a proposal for a home',
-    vMensaje: "Hi Natalia, I'm from a real estate agency / interior design studio and I'd like an art proposal for a home.",
-    vAsunto: 'Art for a home',
-
-    mEtiqueta: 'Restaurants · Hotels · Dance schools · Schools · Shops',
-    mTitulo: 'Bespoke murals, inside and out.',
-    mTexto: "I design and paint murals for your venue: the front of a dance school, a school playground, the main wall of a restaurant or a hotel lobby. We shape the project around what the space needs: size, palette and what you want to say. I show you sketches and mock-ups before painting.",
-    mAval: 'I have painted murals for La Cabezona restaurant and for R.A.C.E., in Madrid.',
-    mPieFoto: 'Mural and venue at La Cabezona, Madrid.',
-    mPie: 'Quote per project',
-    mBoton: 'Tell me about your space',
-    mMensaje: "Hi Natalia, I have a space (restaurant / school / dance school…) and I'd like to talk to you about a mural.",
-    mAsunto: 'Mural for a space',
-
+    intro: 'I paint on commission for people and for spaces.',
+    encargoTitulo: 'Commissioned works',
+    encargoPara: 'For you or your home',
+    encargoTexto: 'A one-off work made for you: tell me the idea and the space, I send you a sketch with size and timing, and I paint it.',
+    encargoEnlace: 'Commission a work',
+    espaciosTitulo: 'Art for spaces',
+    espaciosPara: 'For architecture and interior design studios, and companies',
+    espaciosTexto: 'Murals and original work for hotels, offices, restaurants, schools and homes. I visit the space, prepare a proposal with sketches and mock-ups, and paint or install it.',
+    espaciosEnlace: 'Ask for a proposal',
+    espaciosMensaje: "Hi Natalia, I have a project (hotel / office / restaurant / home…) and I'd like a proposal for a mural or artwork for the space.",
+    espaciosAsunto: 'Art proposal for a space',
     email: 'Or by email',
-    pasosTitulo: 'How we work',
-    pasos: [
-      { titulo: 'Getting to know each other', texto: 'I visit the space or you send me some photos, and we talk about what you are looking for.' },
-      { titulo: 'Proposal', texto: 'I send you sketches or a selection of works, with mock-ups in your space and the terms.' },
-      { titulo: 'Installation', texto: 'I bring and hang the works, or paint the mural on site.' },
-    ],
+    murales: 'Murals painted for La Cabezona and R.A.C.E., Madrid.',
   },
 }[idioma];
 
-const correo = (asunto: string) => `mailto:${contacto.email}?subject=${encodeURIComponent(asunto)}`;
+const correo = `mailto:${contacto.email}?subject=${encodeURIComponent(tx.espaciosAsunto)}`;
 ---
 
 <Base idioma={idioma} pagina="colaboremos" titulo={t.colaboremosTitulo}>
   <section class="colaboremos">
     <h1>{t.colaboremosTitulo}</h1>
+    <p class="intro">{tx.intro}</p>
 
-    <ul class="caminos">
-      <li>
-        <a class="camino" href={rutaIdioma(idioma, 'encargos')}>
-          <Image src={fotoEncargo} alt="" widths={[500, 900, 1300]} sizes="(max-width: 760px) 100vw, 45vw" loading="eager" />
-          <strong>{tx.encargo} →</strong>
+    <div class="caminos">
+      <!-- 1. PARA PERSONAS -->
+      <article class="camino">
+        <a class="foto" href={rutaIdioma(idioma, 'encargos')} tabindex="-1" aria-hidden="true">
+          <Image src={fotoEncargo} alt="" widths={[500, 900, 1300]} sizes="(max-width: 760px) 92vw, 44vw" loading="eager" />
         </a>
-      </li>
-      <li>
-        <a class="camino" href="#espacios">
-          <Image src={fotoEspacios} alt="" widths={[500, 900, 1300]} sizes="(max-width: 760px) 100vw, 45vw" loading="eager" />
-          <strong>{tx.espacios} <span class="flecha" aria-hidden="true">↓</span></strong>
-        </a>
-      </li>
-    </ul>
-  </section>
+        <h2>{tx.encargoTitulo}</h2>
+        <p class="para">{tx.encargoPara}</p>
+        <p class="texto">{tx.encargoTexto}</p>
+        <p class="enlaces"><a class="boton boton-principal" href={rutaIdioma(idioma, 'encargos')}>{tx.encargoEnlace}</a></p>
+      </article>
 
-  <!-- ARTE PARA ESPACIOS -->
-  <section class="espacios" id="espacios" aria-labelledby="espacios-titulo">
-    <div class="cabeza" data-aparece>
-      <p class="etiqueta">{tx.etiqueta}</p>
-      <h2 id="espacios-titulo">{tx.titulo}</h2>
-      <p class="puertas">
-        <a href="#viviendas">{tx.puertaViviendas} ↓</a>
-        <a href="#murales">{tx.puertaMurales} ↓</a>
-      </p>
+      <!-- 2. PARA ESPACIOS -->
+      <article class="camino" id="espacios">
+        <span class="foto"><Image src={fotoMural} alt="Mural de La Cabezona" widths={[500, 900, 1300]} sizes="(max-width: 760px) 92vw, 44vw" loading="eager" /></span>
+        <h2>{tx.espaciosTitulo}</h2>
+        <p class="para">{tx.espaciosPara}</p>
+        <p class="texto">{tx.espaciosTexto}</p>
+        <p class="enlaces">
+          <a class="boton boton-whatsapp" href={enlaceWhatsApp(tx.espaciosMensaje)} target="_blank" rel="noopener">{tx.espaciosEnlace}</a>
+          <a class="email" href={correo}>{tx.email}</a>
+        </p>
+      </article>
     </div>
 
-    <!-- 1. INMOBILIARIAS E INTERIORISMO -->
-    <article class="bloque" id="viviendas">
-      <div class="texto" data-aparece>
-        <p class="etiqueta">{tx.vEtiqueta}</p>
-        <h3>{tx.vTitulo}</h3>
-        <p class="intro">{tx.vIntro}</p>
-      </div>
-      <ol class="opciones">
-        {tx.opciones.map((o, i) => (
-          <li data-aparece style={`--retraso:${i * 140}ms`}>
-            <span class="numero">0{i + 1}</span>
-            <h4>{o.titulo}</h4>
-            <p>{o.texto}</p>
-            <span class="pie-opcion">{o.pie}</span>
-          </li>
-        ))}
-      </ol>
-      <p class="nota" data-aparece>{tx.vNota}</p>
-      <figure class="fotos-vivienda">
-        {fotosVivienda.map((f, i) => (
-          <Image src={f.foto} alt={f.titulo} widths={[400, 700, 1000]} sizes="(max-width: 760px) 90vw, 32vw" data-aparece="izquierda" style={`--retraso:${i * 160}ms`} />
-        ))}
-        <figcaption>{tx.vPie}</figcaption>
-      </figure>
-      <p class="botones">
-        <a class="boton boton-whatsapp" href={enlaceWhatsApp(tx.vMensaje)} target="_blank" rel="noopener">{tx.vBoton} →</a>
-        <a class="email" href={correo(tx.vAsunto)}>{tx.email}</a>
-      </p>
-    </article>
-
-    <!-- 2. MURALES -->
-    <article class="bloque" id="murales">
-      <div class="texto" data-aparece>
-        <p class="etiqueta">{tx.mEtiqueta}</p>
-        <h3>{tx.mTitulo}</h3>
-        <p class="intro">{tx.mTexto}</p>
-        <p class="aval">{tx.mAval}</p>
-      </div>
-      <figure class="fotos-mural">
-        <Image src={fotoMural} alt="Mural de La Cabezona" widths={[600, 1000, 1500]} sizes="(max-width: 760px) 90vw, 60vw" data-aparece="izquierda" />
-        <Image src={fotoLocal} alt="Local de La Cabezona" widths={[400, 700, 1000]} sizes="(max-width: 760px) 90vw, 35vw" data-aparece="izquierda" style="--retraso:160ms" />
-        <figcaption>{tx.mPieFoto} · {tx.mPie}</figcaption>
-      </figure>
-      <p class="botones">
-        <a class="boton boton-whatsapp" href={enlaceWhatsApp(tx.mMensaje)} target="_blank" rel="noopener">{tx.mBoton} →</a>
-        <a class="email" href={correo(tx.mAsunto)}>{tx.email}</a>
-      </p>
-    </article>
-
-    <!-- CÓMO TRABAJAMOS -->
-    <div class="pasos" data-aparece>
-      <p class="etiqueta">{tx.pasosTitulo}</p>
-      <ol>
-        {tx.pasos.map((p, i) => (
-          <li><span class="numero">{i + 1}</span><strong>{p.titulo}</strong><span>{p.texto}</span></li>
-        ))}
-      </ol>
-    </div>
+    <!-- murales ya pintados -->
+    <figure class="murales">
+      <Image src={fotoLocal} alt="Local de La Cabezona" widths={[600, 1000, 1500]} sizes="(max-width: 760px) 92vw, 60vw" loading="lazy" />
+      <figcaption>{tx.murales}</figcaption>
+    </figure>
   </section>
 </Base>
 
 <style>
-  .colaboremos { width: min(1100px, 100%); margin: 0 auto; padding: clamp(2.5rem, 8vh, 5rem) var(--margen) clamp(3rem, 8vh, 5rem); }
-  h1 { margin: 0 0 clamp(2rem, 6vh, 3.5rem); text-align: center; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -0.03em; }
+  .colaboremos { width: min(1100px, 100%); margin: 0 auto; padding: clamp(2.5rem, 8vh, 5rem) var(--margen) clamp(4rem, 10vh, 7rem); }
+  /* como un libro: título pequeño en condensada negrita y mayúsculas, textos ligeros en gris */
+  h1 { margin: 0; text-align: center; font-family: 'Roboto Condensed', 'Roboto', Arial, sans-serif; font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #333; }
+  .intro { margin: 0.6rem 0 clamp(2.5rem, 7vh, 4rem); text-align: center; font-size: 0.92rem; font-weight: 300; color: #666; }
 
-  /* LOS DOS CAMINOS */
-  .caminos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 4vw, 3rem); align-items: start; }
-  .camino { display: grid; gap: 1rem; color: var(--texto); }
-  .camino :global(img) { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: opacity 0.3s ease; }
-  .camino strong { font-weight: 400; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.4; transition: color 0.25s ease; }
-  .camino:hover :global(img) { opacity: 0.85; }
-  .camino:hover strong, .camino:focus-visible strong { color: var(--texto-tenue); }
+  /* LOS DOS CAMINOS, uno al lado del otro */
+  .caminos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem clamp(2rem, 5vw, 4.5rem); }
+  .camino { display: flex; flex-direction: column; scroll-margin-top: 6rem; }
+  .foto { display: block; margin-bottom: 1.4rem; }
+  .foto :global(img) { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  a.foto :global(img) { transition: opacity 0.3s ease; }
+  a.foto:hover :global(img) { opacity: 0.88; }
+  h2 { margin: 0; font-family: 'Roboto Condensed', 'Roboto', Arial, sans-serif; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #333; }
+  .para { margin: 0.2rem 0 1rem; font-family: 'DM Mono', ui-monospace, monospace; font-size: 0.72rem; font-weight: 300; color: #777; }
+  .texto { margin: 0 0 1.4rem; max-width: 30rem; font-size: 0.92rem; font-weight: 300; line-height: 1.75; color: #444; }
+  .enlaces { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem 1.8rem; margin: auto 0 0; }
+  .email { font-size: 0.95rem; color: var(--texto-suave); transition: color 0.25s ease; }
+  .email:hover, .email:focus-visible { color: var(--texto); }
 
-  /* ARTE PARA ESPACIOS */
-  .espacios { width: min(1100px, 100%); margin: 0 auto; padding: clamp(2rem, 6vh, 4rem) var(--margen) clamp(4rem, 10vh, 7rem); scroll-margin-top: 4rem; }
-  .etiqueta { margin: 0 0 0.9rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--texto-suave); }
-  .cabeza { max-width: 720px; margin: 0 auto clamp(3rem, 8vh, 5rem); text-align: center; border-top: 1px solid var(--linea); padding-top: clamp(2.5rem, 7vh, 4rem); }
-  h2 { margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.5rem); font-weight: 400; line-height: 1.15; letter-spacing: -0.03em; }
-  .puertas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin: 1.8rem 0 0; }
-  .puertas a { padding: 0.7rem 1.1rem; border: 1px solid var(--linea); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--texto); transition: border-color 0.25s, background 0.25s; }
-  .puertas a:hover, .puertas a:focus-visible { border-color: var(--texto); }
-
-  .bloque { padding: clamp(2.5rem, 7vh, 4rem) 0; border-top: 1px solid var(--linea); scroll-margin-top: 4rem; }
-  .texto { max-width: 640px; }
-  h3 { margin: 0 0 1rem; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 400; line-height: 1.2; letter-spacing: -0.02em; }
-  .intro { margin: 0; font-size: 0.95rem; line-height: 1.65; color: #444; }
-  .aval { margin: 1rem 0 0; font-size: 0.86rem; line-height: 1.6; color: var(--texto-suave); }
-
-  /* las dos opciones para viviendas */
-  .opciones { list-style: none; margin: clamp(1.8rem, 5vh, 2.6rem) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
-  .opciones li { display: grid; grid-template-rows: auto auto 1fr auto; gap: 0.6rem; padding: 1.5rem 1.5rem 1.3rem; border: 1px solid var(--linea); }
-  .numero { font-size: 0.72rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
-  h4 { margin: 0; font-size: 1.15rem; font-weight: 400; letter-spacing: -0.01em; }
-  .opciones p { margin: 0; font-size: 0.9rem; line-height: 1.6; color: #444; }
-  .pie-opcion { margin-top: 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--linea); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--texto); }
-  .nota { max-width: 760px; margin: 1.4rem 0 0; font-size: 0.86rem; line-height: 1.65; color: var(--texto-suave); }
-
-  /* fotos */
-  figure { margin: clamp(2rem, 5vh, 2.8rem) 0 0; display: grid; gap: 0.8rem; }
-  .fotos-vivienda { grid-template-columns: 1.4fr 1fr 1fr; }
-  .fotos-mural { grid-template-columns: 1.7fr 1fr; }
-  figure :global(img) { display: block; width: 100%; height: clamp(220px, 34vw, 420px); object-fit: cover; }
-  figcaption { grid-column: 1 / -1; font-size: 0.74rem; color: var(--texto-suave); }
-
-  .botones { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin: clamp(1.6rem, 4vh, 2.2rem) 0 0; }
-  .email { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--texto); transition: color 0.25s ease; }
-  .email:hover, .email:focus-visible { color: var(--texto-tenue); }
-
-  /* cómo trabajamos */
-  .pasos { padding-top: clamp(2.5rem, 7vh, 4rem); border-top: 1px solid var(--linea); }
-  .pasos ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem clamp(1.5rem, 4vw, 3rem); }
-  .pasos li { display: grid; gap: 0.4rem; font-size: 0.9rem; line-height: 1.6; color: #444; }
-  .pasos .numero { font-size: 1.4rem; color: var(--texto); }
-  .pasos strong { font-weight: 500; color: var(--texto); }
+  /* murales ya pintados */
+  .murales { margin: clamp(4rem, 11vh, 7rem) 0 0; }
+  .murales :global(img) { display: block; width: 100%; max-height: 70svh; object-fit: cover; }
+  .murales figcaption { margin-top: 0.7rem; font-family: 'DM Mono', ui-monospace, monospace; font-size: 0.72rem; font-weight: 300; color: #666; }
 
   @media (max-width: 760px) {
-    .caminos, .opciones, .pasos ol { grid-template-columns: 1fr; }
-    .fotos-vivienda, .fotos-mural { grid-template-columns: 1fr; }
-    figure :global(img) { height: auto; aspect-ratio: 4 / 3; }
-    .puertas a { width: 100%; }
+    .caminos { grid-template-columns: 1fr; gap: 3.5rem; }
   }
 </style>

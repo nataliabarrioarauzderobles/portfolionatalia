@@ -37,7 +37,7 @@ const tx = {
     <h2 id="necesitas-logo" data-aparece="izquierda">{tx.titulo}</h2>
     <p data-aparece="izquierda" style="--retraso:160ms">{tx.texto}</p>
     <p class="botones" data-aparece="izquierda" style="--retraso:320ms">
-      <a class="boton boton-whatsapp" href={enlaceWhatsApp(tx.mensaje)} target="_blank" rel="noopener">{tx.whatsapp} →</a>
+      <a class="boton boton-whatsapp" href={enlaceWhatsApp(tx.mensaje)} target="_blank" rel="noopener">{tx.whatsapp}</a>
       <a class="email" href={`mailto:${contacto.email}?subject=${encodeURIComponent(tx.asunto)}`}>{tx.email}</a>
     </p>
   </section>
@@ -53,6 +53,6 @@ const tx = {
   h2 { margin: 0 0 1.1rem; font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 400; letter-spacing: -0.03em; }
   p { margin: 0; color: #444; font-size: 0.95rem; line-height: 1.6; }
   .botones { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem 2rem; margin-top: 1.8rem; }
-  .email { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--texto); transition: color 0.25s ease; }
-  .email:hover, .email:focus-visible { color: var(--texto-tenue); }
+  .email { font-size: 0.95rem; color: var(--texto-suave); transition: color 0.25s ease; }
+  .email:hover, .email:focus-visible { color: var(--texto); }
 </style>

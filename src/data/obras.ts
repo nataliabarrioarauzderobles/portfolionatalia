@@ -19,7 +19,18 @@ export interface Obra {
   vendida?: boolean;
   tecnica?: Tecnica; // solo si es distinta de la de su serie (p. ej. en las obras sueltas)
   texto?: Texto;     // descripción de la obra (se lee en el visor, plegada)
+  print?: string | false; // medidas del print en cm, ancho x alto, solo si quieres otras distintas de las automáticas; false = sin print
 }
+
+// PRINTS DE EDICIÓN LIMITADA: todas las obras tienen print (menos los originales en papel A5 de Open).
+// Las medidas del print salen solas de la proporción del cuadro (ver medidasPrint en GaleriaObras.astro);
+// para cambiarlas en una obra, ponle print: '100 x 70' (ancho x alto).
+export const prints = {
+  precio: 150,     // euros
+  edicion: 50,     // copias de cada obra, numeradas
+  // campaña de Navidad: el aviso de arriba en Pintura se ve hasta "hasta" (incluido)
+  navidad: { ultimoPedido: '2 de enero', ultimoPedidoEn: '2 January', hasta: '2027-01-06' },
+};
 
 export interface SerieObras {
   id: Serie;
@@ -40,6 +51,7 @@ export const series: SerieObras[] = [
     },
     // Empieza con obras disponibles; las vendidas van al final de la serie.
     obras: [
+      { id: 'vitral', titulo: 'Vitral', medidas: '200 x 200' },
       { id: 'despersonificacion', titulo: 'Despersonificación', medidas: '130 x 90', precio: 2000, texto: {
         es: 'Despersonificación representa la pérdida progresiva de la identidad. Las formas se superponen y se fragmentan hasta eliminar el gesto humano, mientras que el fondo oscuro funciona como un espacio que contiene y separa los distintos elementos de la composición. Su profundidad contrasta con las formas del primer plano y refuerza la sensación de aislamiento de la figura.',
         en: 'Despersonificación represents the gradual loss of identity. Forms overlap and fragment until the human gesture is erased, while the dark background works as a space that holds and separates the elements of the composition. Its depth contrasts with the forms in the foreground and heightens the figure’s sense of isolation.' } },
@@ -111,18 +123,18 @@ export const series: SerieObras[] = [
       en: 'After DE-formando, the restraint of form gave way to an explosion of colour and experimentation. A more intuitive, free stage, where the mix of techniques, materials and colours becomes an almost overflowing creative impulse.',
     },
     obras: [
-      // Obras sobre papel, todas de 14,8 x 21 cm (A5)
-      { id: 'open-iii', titulo: 'Open III', medidas: '14,8 x 21' },
-      { id: 'open-iv', titulo: 'Open IV', medidas: '14,8 x 21' },
-      { id: 'open-v', titulo: 'Open V', medidas: '14,8 x 21' },
-      { id: 'open-vi', titulo: 'Open VI', medidas: '14,8 x 21' },
-      { id: 'open-vii', titulo: 'Open VII', medidas: '14,8 x 21' },
-      { id: 'open-viii', titulo: 'Open VIII', medidas: '14,8 x 21' },
-      { id: 'open-ix', titulo: 'Open IX', medidas: '14,8 x 21' },
-      { id: 'open-x', titulo: 'Open X', medidas: '14,8 x 21' },
-      { id: 'open-xi', titulo: 'Open XI', medidas: '14,8 x 21' },
-      { id: 'open-xii', titulo: 'Open XII', medidas: '14,8 x 21' },
-      { id: 'open-xiii', titulo: 'Open XIII', medidas: '14,8 x 21' },
+      // Obras sobre papel, todas de 14,8 x 21 cm (A5), originales a 100 € (este precio sí se ve en la web)
+      { id: 'open-iii', titulo: 'Open III', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-iv', titulo: 'Open IV', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-v', titulo: 'Open V', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-vi', titulo: 'Open VI', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-vii', titulo: 'Open VII', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-viii', titulo: 'Open VIII', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-ix', titulo: 'Open IX', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-x', titulo: 'Open X', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-xi', titulo: 'Open XI', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-xii', titulo: 'Open XII', medidas: '14,8 x 21', precio: 100, print: false },
+      { id: 'open-xiii', titulo: 'Open XIII', medidas: '14,8 x 21', precio: 100, print: false },
       // vendidas
       { id: 'open-i', titulo: 'Open I', medidas: '120 x 90', vendida: true },
       { id: 'open-ii', titulo: 'Open II', medidas: '85 x 66', vendida: true },

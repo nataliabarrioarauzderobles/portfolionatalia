@@ -12,7 +12,7 @@
   --texto-tenue: #b0b0b0;    /* para "vendida" y detalles muy discretos */
   --linea: #e4e4e2;
 
-  --fuente: 'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif; /* como brandonyasin.com (Neue Haas Unica), en versión libre */
+  --fuente: 'Roboto', 'Helvetica Neue', Helvetica, Arial, sans-serif; /* como ponarsher.com */
   --fuente-mono: var(--fuente);
   --fuente-titulos: var(--fuente); /* una sola letra en toda la web */
 
@@ -147,29 +147,30 @@ h1, h2, h3, .titulo {
 }
 
 /* Botones */
+/* "Botones": sin caja ni relleno; texto con un subrayado fino, que se oscurece al pasar el cursor */
 .boton {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 0.85rem 1.5rem;
-  border: 1px solid var(--texto);
-  background: transparent;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0 0 0.2rem;
+  border: 0;
+  border-bottom: 1px solid #cfcfcf;
+  background: none;
   color: var(--texto);
-  font-family: var(--fuente-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  font-family: var(--fuente);
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: border-color 0.25s, color 0.25s;
 }
-.boton:hover { background: var(--texto); color: var(--fondo); }
+.boton:hover, .boton:focus-visible { border-color: var(--texto); }
 
-/* Botón principal (WhatsApp): negro, para no romper la sobriedad */
+/* el principal (WhatsApp): igual, con la raya ya oscura */
 .boton-principal,
-.boton-whatsapp { background: var(--texto); color: var(--fondo); }
+.boton-whatsapp { border-color: var(--texto); }
 .boton-principal:hover,
-.boton-whatsapp:hover { background: #000; }
+.boton-whatsapp:hover { color: var(--texto-suave); border-color: var(--texto-suave); }
 
 /* Visible solo para lectores de pantalla (accesibilidad) */
 .solo-lector {

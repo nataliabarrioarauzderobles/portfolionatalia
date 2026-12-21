@@ -1,45 +1,119 @@
 ---
-// PINTURA: una galería pensada para vender, que entre por los ojos.
-//  · Debajo, una cuadrícula ordenada: en todas las casillas, el cuadro de cerca, del mismo tamaño (4:5, recortado
-//    si hace falta). Al pasar el cursor se ve el cuadro colgado en una casa, si tiene esa foto.
-//  · Al pulsar una obra se abre en grande y entera, con su información a la derecha en letra pequeña.
-//    Debajo, las otras fotos de esa misma obra para cambiar entre ellas; con las flechas de los lados
-//    (o deslizando en el móvil, o con las teclas ← →) se pasa a la obra anterior o siguiente, en el orden de la galería.
-//    Pulsando fuera, con Esc o con "Cerrar" se vuelve a la galería.
-//  · Filtros arriba: por serie y "solo disponibles".
+// PINTURA: un catálogo con aire, que se recorre bajando.
+//  · Al entrar, el vídeo de Arquitectura del abrazo, grande y centrado, y debajo que todas las obras tienen print.
+//  · Hasta Reyes, el aviso de Navidad (prints, dibujos originales y tarjeta regalo); se quita solo.
+//  · Bajando, los cuadros de dos en dos, grandes, con título, medidas y "Print · 150 €". A mitad, el vídeo de Vitral a todo el ancho.
+//    Al pasar el cursor, el cuadro en un espacio (foto real o simulación), si tiene. Aparecen con un fundido al bajar.
+//  · Al pulsar una obra se abre su ficha, a pantalla completa debajo de la barra de arriba:
+//    la obra en grande (con sus otras fotos y su vídeo en miniaturas), la información y el print a la derecha,
+//    y bajando, "Ver más como este" con otras obras de la misma serie. Con "Cerrar" o Esc se vuelve a la galería
+//    en el mismo sitio. Con las flechas (o deslizando, o con ← →) se pasa a la obra anterior o siguiente.
+//  · Filtros: por serie y "solo disponibles" (los originales; los prints están siempre).
+//  · Enlaces: /pintura#obra-<id> abre esa obra; /pintura#prints baja a la galería.
 import { Image } from 'astro:assets';
-import { series } from '../data/obras';
+import { series, prints } from '../data/obras';
 import { textos, type Idioma } from '../i18n/textos';
 import { enlaceWhatsApp, rutaIdioma } from '../utils/enlaces';
-import { imagenesDe } from '../utils/imagenes';
+import { imagenesDe, videoDe } from '../utils/imagenes';
 
 interface Props { idioma: Idioma }
 const { idioma } = Astro.props;
 const t = textos[idioma];
 const tx = {
-  es: { siguiente: 'Siguiente obra', anterior: 'Obra anterior', cerrar: 'Cerrar', disponible: 'Disponible', foto: 'Ver foto' },
-  en: { siguiente: 'Next work', anterior: 'Previous work', cerrar: 'Close', disponible: 'Available', foto: 'View photo' },
+  es: {
+    siguiente: 'Siguiente obra', anterior: 'Obra anterior', cerrar: 'Cerrar', disponible: 'Original disponible', foto: 'Ver foto', video: 'Ver vídeo',
+    original: 'original', print: 'Print', masComoEste: 'Ver más como este',
+    edicion: `Limited edition · ${prints.edicion} prints`, papel: 'Papel', papelTexto: 'Papel de 300 g', edicionLinea: `Limited edition de ${prints.edicion}.`,
+    printNota: 'Firmado y numerado a mano.', pedirPrint: 'Pedir print',
+    pedirDibujo: 'Quiero este original',
+    mensajePrint: (titulo: string, m: string) => `Hola Natalia, quiero el print de «${titulo}» (${m} cm, limited edition de ${prints.edicion}).`,
+    mensajeDibujo: (titulo: string, precio: number) => `Hola Natalia, quiero el original «${titulo}» (14,8 x 21 cm, ${precio} €).`,
+    portada: 'Todas las obras, en print', portadaSub: `Limited edition de ${prints.edicion} prints por obra, firmados y numerados a mano.`,
+    verObras: 'Ver las obras',
+    navidadTitulo: 'Navidad y Reyes',
+    navidadTexto: `Pide antes del ${prints.navidad.ultimoPedido} y llega para Reyes. También dibujos originales en papel, a 100 €.`,
+    verDibujos: 'Ver dibujos', tarjeta: 'Regalar una tarjeta',
+    mensajeTarjeta: 'Hola Natalia, quiero regalar una tarjeta regalo para un print o un dibujo de tu web.',
+  },
+  en: {
+    siguiente: 'Next work', anterior: 'Previous work', cerrar: 'Close', disponible: 'Original available', foto: 'View photo', video: 'Play video',
+    original: 'original', print: 'Print', masComoEste: 'See more like this',
+    edicion: `Limited edition · ${prints.edicion} prints`, papel: 'Paper', papelTexto: '300 gsm paper', edicionLinea: `Limited edition of ${prints.edicion}.`,
+    printNota: 'Hand signed and numbered.', pedirPrint: 'Order print',
+    pedirDibujo: 'I want this original',
+    mensajePrint: (titulo: string, m: string) => `Hi Natalia, I would like the print of “${titulo}” (${m} cm, limited edition of ${prints.edicion}).`,
+    mensajeDibujo: (titulo: string, precio: number) => `Hi Natalia, I would like the original “${titulo}” (14.8 x 21 cm, €${precio}).`,
+    portada: 'Every work, as a print', portadaSub: `A limited edition of ${prints.edicion} prints per work, hand signed and numbered.`,
+    verObras: 'See the works',
+    navidadTitulo: 'Christmas gifts',
+    navidadTexto: `Order by ${prints.navidad.ultimoPedidoEn} for delivery by Epiphany (6 January) in Spain. Original works on paper too, €100.`,
+    verDibujos: 'See drawings', tarjeta: 'Give a gift card',
+    mensajeTarjeta: 'Hi Natalia, I would like to give a gift card for a print or a drawing from your website.',
+  },
 }[idioma];
+const euros = (n: number) => (idioma === 'es' ? `${n} €` : `€${n}`);
+// los precios de los cuadros no se enseñan; sí el de los dibujos originales en papel (Open) y el de los prints
+const precioVisible = (o: { serie: { id: string }; precio?: number; vendida?: boolean }) => (o.serie.id === 'open' && !o.vendida ? o.precio : undefined);
+// el aviso de Navidad se ve hasta el día de Reyes (y en el navegador se esconde solo si ya ha pasado)
+const navidad = new Date() <= new Date(`${prints.navidad.hasta}T23:59:59`);
 
-// vendidas que se enseñan pronto en la galería (después de las primeras disponibles), no al final;
-// las de DE-formando van juntas
-const vendidasDestacadas = new Set(['principio-de-la-forma', 'arquitectura-del-abrazo', 'distorsion-de-la-forma', 'mascara', 'masa', 'open-i', 'open-ii']);
-// obras cuya foto tiene margen blanco: en la cuadrícula se acercan un poco más, para que todas se vean igual de cerca
-const acercar: Record<string, number> = { nudo: 1.14 };
+// MEDIDAS DEL PRINT, según la proporción del cuadro (ancho × alto, como se ve):
+//  · cuadrados: 70 × 70 si el original mide 100 cm o más; 50 × 50 si mide 60 o más; si no, 40 × 40
+//  · el resto: el lado largo a 100 cm (originales de 100 cm o más), 70 cm (de 70 o más) o 50 cm;
+//    el corto, el que pida la proporción, y si queda a menos de un 5 % de una medida de marco estándar
+//    (50 × 70, 70 × 100…), esa medida, para que se pueda enmarcar fácil.
+function medidasPrint(ancho: number, alto: number, ladoOriginal?: number): string {
+  const largo = Math.max(ancho, alto), corto = Math.min(ancho, alto), r = largo / corto;
+  const L = ladoOriginal ?? 70;
+  let pl: number, pc: number;
+  if (r < 1.08) { pl = pc = L >= 100 ? 70 : L >= 60 ? 50 : 40; }
+  else {
+    pl = L >= 100 ? 100 : L >= 70 ? 70 : 50;
+    pc = Math.round(pl / r);
+    const estandar: Record<number, number> = { 100: 70, 70: 50, 50: 40 };
+    if (Math.abs(pc - estandar[pl]) / estandar[pl] <= 0.05) pc = estandar[pl];
+  }
+  return ancho >= alto ? `${pl} x ${pc}` : `${pc} x ${pl}`;
+}
+
 const obras = series.flatMap((serie) =>
   serie.obras.map((obra) => {
-    const imagenes = imagenesDe(`pintura/${serie.id}/${obra.id}`);
-    // en la cuadrícula, siempre el cuadro (la primera imagen); al pasar el cursor, el cuadro en una casa
-    const mockup = imagenes.find((img) => img.src.includes('-mockup'));
-    return { ...obra, serie, imagenes, portada: imagenes[0], segunda: mockup };
+    const carpeta = `pintura/${serie.id}/${obra.id}`;
+    const imagenes = imagenesDe(carpeta);
+    const portada = imagenes[0];
+    // fotos del cuadro en un espacio: primero las reales (-casa), luego las simulaciones (-ambiente)
+    const reales = imagenes.filter((img) => img.src.includes('-casa'));
+    const simuladas = imagenes.filter((img) => img.src.includes('-ambiente') || img.src.includes('-mockup'));
+    const espacios = [...reales, ...simuladas.filter((img) => img.src.includes('-ambiente'))];
+    // al pasar el cursor: solo una foto real del cuadro en su sitio (nunca una simulación)
+    const segunda = reales[0];
+    // las medidas de obras.ts no siempre van en el mismo orden: el lado largo va donde lo dice la foto del cuadro
+    let cm: { ancho: number; alto: number } | null = null;
+    if (obra.medidas) {
+      const [a, b] = obra.medidas.split(/\s*x\s*/).map((n) => parseFloat(n.replace(',', '.')));
+      if (a && b) cm = portada.width >= portada.height ? { ancho: Math.max(a, b), alto: Math.min(a, b) } : { ancho: Math.min(a, b), alto: Math.max(a, b) };
+    }
+    const print = obra.print === false ? null
+      : obra.print ?? (cm ? medidasPrint(cm.ancho, cm.alto, Math.max(cm.ancho, cm.alto)) : medidasPrint(portada.width, portada.height));
+    // en la ficha: el cuadro, las fotos reales, los detalles y al final las simulaciones
+    const ordenadas = [portada, ...reales, ...imagenes.filter((img) => img !== portada && !reales.includes(img) && !simuladas.includes(img)), ...simuladas];
+    return { ...obra, serie, imagenes: ordenadas, portada, espacios, segunda, video: videoDe(carpeta), cm, print };
   }),
 );
-// en la galería: primero toda la serie DE-formando (en el orden de obras.ts), luego toda la serie Open;
-// del resto, seis disponibles, las vendidas destacadas, el resto de disponibles y al final las demás vendidas
-const delaSerie = (id: string) => obras.filter((o) => o.serie.id === id);
+type O = (typeof obras)[number];
+
+// el vídeo de la portada y el que corta la galería a mitad
+const deVideo = obras.filter((o) => o.video);
+const portadaObra = obras.find((o) => o.id === 'arquitectura-del-abrazo' && o.video) ?? deVideo[0];
+const corteObra = deVideo.find((o) => o !== portadaObra);
+
+// orden de la galería: toda la serie DE-formando (en el orden de obras.ts), luego Open; del resto, seis disponibles,
+// las vendidas destacadas, el resto de disponibles y al final las demás vendidas
+const vendidasDestacadas = new Set(['principio-de-la-forma', 'arquitectura-del-abrazo', 'distorsion-de-la-forma', 'mascara', 'masa', 'open-i', 'open-ii', 'azul']);
+const delaSerie = (id: string) => obras.filter((o) => o.serie.id === id && o !== corteObra);
 const resto = obras.filter((o) => o.serie.id !== 'formas' && o.serie.id !== 'open');
 const disponibles = resto.filter((o) => !o.vendida);
-const galeria = [
+const galeria: O[] = [
   ...delaSerie('formas'),
   ...delaSerie('open'),
   ...disponibles.slice(0, 6),
@@ -47,189 +121,345 @@ const galeria = [
   ...disponibles.slice(6),
   ...resto.filter((o) => o.vendida && !vendidasDestacadas.has(o.id)),
 ];
-const ficha = (o: (typeof obras)[number]) => [o.medidas && `${o.medidas.replace(' x ', ' × ')} cm`, (o.tecnica ?? o.serie.tecnica) && t.tecnicas[(o.tecnica ?? o.serie.tecnica)!]].filter(Boolean).join(' · ');
+// el vídeo de Vitral entra después de las seis primeras obras (a todo el ancho)
+const posCorte = 6;
+
+// "Ver más como este": otras obras de la misma serie (si son pocas, se completa con otras)
+const todas = corteObra ? [...galeria.slice(0, posCorte), corteObra, ...galeria.slice(posCorte)] : galeria;
+const parecidas = (o: O) => {
+  const misma = todas.filter((x) => x !== o && x.serie.id === o.serie.id);
+  const otras = todas.filter((x) => x !== o && x.serie.id !== o.serie.id);
+  return [...misma, ...otras].slice(0, 6);
+};
+
+const cifra = (n: number) => String(n).replace('.', ',');
+const medida = (o: O) => o.cm ? `${cifra(o.cm.ancho)} × ${cifra(o.cm.alto)} cm` : o.medidas ? `${o.medidas.replace(' x ', ' × ')} cm` : '';
+const medidaPrint = (m: string) => `${m.replace(' x ', ' × ')} cm`;
+const tecnica = (o: O) => (o.tecnica ?? o.serie.tecnica) ? t.tecnicas[(o.tecnica ?? o.serie.tecnica)!] : '';
 ---
 
 <section class="pintura" data-pintura>
+  <!-- PORTADA: el vídeo grande y centrado -->
+  {portadaObra && (
+    <header class="portada">
+      <figure class="obra">
+        <button type="button" class="portada-video" data-abrir={`obra-${portadaObra.id}`} aria-label={`${t.verObra}: ${portadaObra.titulo}`}>
+          <video src={portadaObra.video} autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+        </button>
+        <figcaption class="pie ficha">
+          <span class="linea"><span class="titulo">{portadaObra.titulo}</span>.{portadaObra.serie.año && ` ${portadaObra.serie.año}.`}</span>
+          <span class="linea">{medida(portadaObra)}. {t.series[portadaObra.serie.id]}.</span>
+        </figcaption>
+      </figure>
+      <div class="portada-texto">
+        <p class="portada-titulo">{tx.portada}</p>
+        <p class="portada-sub">{tx.portadaSub}<br />{euros(prints.precio)}</p>
+        <a class="portada-bajar" href="#prints" data-bajar>{tx.verObras}</a>
+      </div>
+    </header>
+  )}
+
+  {navidad && (
+    <aside class="navidad" data-navidad={prints.navidad.hasta}>
+      <p><span class="navidad-titulo">{tx.navidadTitulo}</span> {tx.navidadTexto}</p>
+      <p class="acciones">
+        <button type="button" data-ir="open">{tx.verDibujos}</button>
+        <a href={enlaceWhatsApp(tx.mensajeTarjeta)} target="_blank" rel="noopener">{tx.tarjeta}</a>
+      </p>
+    </aside>
+  )}
+
   <!-- FILTROS -->
-  <div class="filtros">
+  <div class="filtros" id="prints">
     <div class="series" role="group" aria-label={t.pinturaTitulo}>
       <button type="button" data-serie="todas" aria-pressed="true">{t.todas}</button>
       {series.map((s) => <button type="button" data-serie={s.id} aria-pressed="false">{t.series[s.id]}</button>)}
     </div>
-    <!-- "solo disponibles": una palabra más, como las series; se enciende al pulsarla (sin cuadradito) -->
     <label class="solo-disponibles"><input type="checkbox" class="solo-lector" data-disponibles /><span>{t.soloDisponibles}</span></label>
   </div>
 
-  <!-- LA GALERÍA -->
+  <!-- LA GALERÍA: de dos en dos -->
   <ul class="galeria">
-    {galeria.map((o, i) => (
-      <li class="cuadro" data-cuadro data-obra={`obra-${o.id}`} data-serie={o.serie.id} data-vendida={o.vendida ? '' : undefined}>
+    {todas.map((o, i) => (
+      <li class:list={['cuadro', { ancho: o === corteObra }]} data-cuadro data-obra={`obra-${o.id}`} data-serie={o.serie.id} data-vendida={o.vendida ? '' : undefined}>
+        <figure class="obra">
         <button type="button" class="abrir" data-abrir={`obra-${o.id}`} aria-label={`${t.verObra}: ${o.titulo}`}>
-          <Image class="una" style={acercar[o.id] ? `--zoom:${acercar[o.id]}` : undefined} src={o.portada} alt={o.titulo} widths={[400, 700, 1000]} sizes="(max-width: 760px) 50vw, 31vw" loading={i < 6 ? 'eager' : 'lazy'} />
-          {o.segunda && <Image class="otra" src={o.segunda} alt="" widths={[400, 700, 1000]} sizes="(max-width: 760px) 50vw, 31vw" loading="lazy" />}
+          {o === corteObra ? (
+            <video src={o.video} autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+          ) : (
+            <>
+              <Image class="cuadro-solo" src={o.portada} alt={o.titulo} widths={[600, 1000, 1400]} sizes="(max-width: 700px) 92vw, 46vw" loading={i < 4 ? 'eager' : 'lazy'} />
+              {o.segunda && <Image class="otra" src={o.segunda} alt="" widths={[600, 1000, 1400]} sizes="(max-width: 700px) 92vw, 46vw" loading="lazy" />}
+            </>
+          )}
         </button>
-        <div class="pie">
-          <p class="titulo">{o.titulo}</p>
-          <p class="datos">{ficha(o)}</p>
-          {o.vendida
-            ? <p class="estado vendida">{t.vendida}</p>
-            : <p class="estado">{tx.disponible}</p>}
-        </div>
+        <figcaption class="pie ficha">
+          <span class="linea"><span class="titulo">{o.titulo}</span>.{o.serie.año && ` ${o.serie.año}.`}</span>
+          {(medida(o) || o.vendida) && <span class="linea">{medida(o) && `${medida(o)}.`}{o.vendida && ` ${t.vendida}.`}</span>}
+          {o.print && <span class="linea">{tx.print}. <strong>{euros(prints.precio)}</strong></span>}
+          {precioVisible(o) && <span class="linea">{tx.original}. <strong>{euros(precioVisible(o)!)}</strong></span>}
+        </figcaption>
+        </figure>
       </li>
     ))}
   </ul>
 </section>
 
-<!-- velo: tapa la galería mientras se ve una obra; pulsarlo cierra -->
-<div class="velo" data-velo hidden></div>
-
-<!-- LA FICHA DE CADA OBRA, debajo de la barra de secciones (en el mismo orden que la galería) -->
-{galeria.map((o) => (
+<!-- LA FICHA DE CADA OBRA (en el mismo orden que la galería) -->
+{todas.map((o) => (
   <dialog class="visor" id={`obra-${o.id}`} aria-label={o.titulo} data-visor>
-    <button type="button" class="cerrar" data-cerrar>{tx.cerrar} ×</button>
-
-    <!-- la obra entera; las flechas pasan a la obra anterior o siguiente -->
-    <div class="escena" data-escena>
-      <button type="button" class="flecha izquierda" data-anterior-obra aria-label={tx.anterior}>←</button>
-      <div class="lienzo">
-        {o.imagenes.map((img, j) => (
-          <Image class:list={{ activa: j === 0 }} data-foto={j} src={img} alt={j === 0 ? o.titulo : `${o.titulo} — ${j + 1}`}
-            widths={[700, 1200, 1800]} sizes="(max-width: 760px) 92vw, 62vw" loading="lazy" />
-        ))}
-      </div>
-      <button type="button" class="flecha derecha" data-siguiente-obra aria-label={tx.siguiente}>→</button>
-    </div>
-
-    <!-- las otras fotos de esta misma obra -->
-    {o.imagenes.length > 1 && (
-      <div class="miniaturas">
-        {o.imagenes.map((img, j) => (
-          <button type="button" data-ver-foto={j} aria-label={`${tx.foto} ${j + 1}`} aria-pressed={j === 0 ? 'true' : 'false'}>
-            <Image src={img} alt="" widths={[160]} sizes="64px" loading="lazy" />
-          </button>
-        ))}
-      </div>
-    )}
-
-    <!-- la información, a la derecha, en letra pequeña -->
-    <div class="info">
+    <div class="visor-barra">
       <p class="contador" data-contador></p>
-      <h3>{o.titulo}</h3>
-      <p class="serie-obra">{t.series[o.serie.id]}{o.serie.año ? `, ${o.serie.año}` : ''}</p>
-      {o.vendida
-        ? <p class="estado vendida precio">{t.vendida}</p>
-        : <p class="estado precio">{tx.disponible}</p>}
-      <dl>
-        {o.medidas && (<><dt>{t.medidas}</dt><dd>{o.medidas.replace(' x ', ' × ')} cm</dd></>)}
-        {(o.tecnica ?? o.serie.tecnica) && (<><dt>{t.tecnica}</dt><dd>{t.tecnicas[(o.tecnica ?? o.serie.tecnica)!]}</dd></>)}
-      </dl>
-      {o.texto && <p class="descripcion">{o.texto[idioma]}</p>}
-      {o.vendida ? (
-        <a class="enlace" href={rutaIdioma(idioma, 'encargos')}>{t.encargarParecida} →</a>
-      ) : (
-        <a class="enlace" href={enlaceWhatsApp(t.mensajeObra(o.titulo, o.medidas))} target="_blank" rel="noopener">{t.botonConsultar} →</a>
-      )}
+      <button type="button" class="cerrar" data-cerrar>{tx.cerrar}</button>
     </div>
+
+    <div class="visor-obra">
+      <div class="escena" data-escena>
+        <button type="button" class="flecha izquierda" data-anterior-obra aria-label={tx.anterior}>←</button>
+        <div class="lienzo">
+          {o.imagenes.map((img, j) => (
+            <Image class:list={{ activa: j === 0 }} data-foto={j} src={img} alt={j === 0 ? o.titulo : `${o.titulo} — ${j + 1}`}
+              widths={[700, 1200, 1800]} sizes="(max-width: 760px) 92vw, 60vw" loading="lazy" />
+          ))}
+          {o.video && <video data-foto={o.imagenes.length} src={o.video} muted loop playsinline preload="none"></video>}
+        </div>
+        <button type="button" class="flecha derecha" data-siguiente-obra aria-label={tx.siguiente}>→</button>
+      </div>
+
+      {(o.imagenes.length > 1 || o.video) && (
+        <div class="miniaturas">
+          {o.imagenes.map((img, j) => (
+            <button type="button" data-ver-foto={j} aria-label={`${tx.foto} ${j + 1}`} aria-pressed={j === 0 ? 'true' : 'false'}>
+              <Image src={img} alt="" widths={[160]} sizes="64px" loading="lazy" />
+            </button>
+          ))}
+          {o.video && <button type="button" class="boton-video" data-ver-foto={o.imagenes.length} aria-label={tx.video} aria-pressed="false">▶</button>}
+        </div>
+      )}
+
+      <div class="info">
+        <!-- la ficha técnica, con letra de máquina de escribir, como en un catálogo -->
+        <div class="ficha ficha-obra">
+          <h3 class="linea"><span class="titulo">{o.titulo}</span>.{o.serie.año && ` ${o.serie.año}.`}</h3>
+          {tecnica(o) && <p class="linea">{tecnica(o)}.</p>}
+          {medida(o) && <p class="linea">{medida(o)}.</p>}
+          <p class="linea">{t.series[o.serie.id]}.</p>
+          <p class="linea estado">{o.vendida ? `${t.vendida}.` : precioVisible(o) ? <>{tx.original}. <strong>{euros(precioVisible(o)!)}</strong></> : `${tx.disponible}.`}</p>
+        </div>
+
+        {o.print && (
+          <div class="ficha print">
+            <p class="linea"><span class="titulo">{tx.print}</span>. {tx.edicionLinea}</p>
+            <p class="linea">{medidaPrint(o.print)}. {tx.papelTexto}.</p>
+            <p class="linea">{tx.printNota}</p>
+            <p class="linea precio"><strong>{euros(prints.precio)}</strong></p>
+            <a class="enlace fuerte" href={enlaceWhatsApp(tx.mensajePrint(o.titulo, o.print))} target="_blank" rel="noopener">{tx.pedirPrint}</a>
+          </div>
+        )}
+
+        {o.texto && <p class="descripcion">{o.texto[idioma]}</p>}
+        {o.imagenes.some((img) => img.src.includes('-ambiente') || img.src.includes('-mockup')) && <p class="aviso">{idioma === 'es' ? 'Las últimas fotos son simulaciones del cuadro en un espacio.' : 'The last photos are visualisations of the painting in a room.'}</p>}
+        {o.vendida ? (
+          <a class="enlace" href={rutaIdioma(idioma, 'encargos')}>{t.encargarParecida}</a>
+        ) : precioVisible(o) ? (
+          <a class="enlace fuerte" href={enlaceWhatsApp(tx.mensajeDibujo(o.titulo, precioVisible(o)!))} target="_blank" rel="noopener">{tx.pedirDibujo}</a>
+        ) : (
+          <a class="enlace" href={enlaceWhatsApp(t.mensajeObra(o.titulo, o.medidas))} target="_blank" rel="noopener">{t.botonConsultar}</a>
+        )}
+      </div>
+    </div>
+
+    <!-- bajando: otras obras parecidas -->
+    <section class="mas">
+      <h4>{tx.masComoEste}</h4>
+      <ul>
+        {parecidas(o).map((p) => (
+          <li>
+            <button type="button" data-abrir={`obra-${p.id}`} aria-label={`${t.verObra}: ${p.titulo}`}>
+              <span class="mas-foto"><Image src={p.portada} alt={p.titulo} widths={[600]} sizes="(max-width: 700px) 45vw, 15vw" loading="lazy" /></span>
+              <span class="ficha">
+                <span class="linea"><span class="titulo">{p.titulo}</span>.</span>
+                <span class="linea">{p.print ? <>{tx.print}. <strong>{euros(prints.precio)}</strong></> : precioVisible(p) ? <>{tx.original}. <strong>{euros(precioVisible(p)!)}</strong></> : medida(p)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   </dialog>
 ))}
 
 <style>
-  .pintura { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.01em; }
+  /* la voz de Contacto: letra pequeña, mayúsculas, gris oscuro, mucho aire */
+  /* letra de galería: frases normales (sin mayúsculas), gris, pequeñas; los títulos de las obras en cursiva */
+  /* letra como ponarsher.com: Roboto, en negro, tamaño de lectura; los títulos en negrita y mayúsculas */
+  /* maquetación de libro: textos ligeros en gris, títulos pequeños en condensada negrita y mayúsculas, fichas en máquina de escribir */
+  .pintura, .visor { font-family: 'Roboto', Arial, sans-serif; font-size: 0.92rem; font-weight: 300; line-height: 1.7; letter-spacing: 0; color: #444; }
+  strong { font-weight: 500; color: #222; }
+  .pie .titulo, .portada-pie span:first-child, .mas .titulo { font-family: inherit; font-weight: 400; color: #000; }
+  .info h3, .mas h4 { font-family: inherit; }
+  .mas h4, .portada-titulo, .navidad-titulo { font-family: 'Roboto Condensed', 'Roboto', Arial, sans-serif; font-size: 0.82rem; font-weight: 700; line-height: 1.4; text-transform: uppercase; letter-spacing: 0.03em; color: #333; }
+  /* enlaces: texto, sin flechas ni subrayado; el subrayado fino aparece al pasar el cursor */
+  .enlace, .portada-bajar, .navidad button, .navidad a { color: #333; text-decoration: underline; text-decoration-color: #cfcfcf; text-underline-offset: 5px; text-decoration-thickness: 1px; transition: text-decoration-color 0.25s, color 0.25s; }
+  .enlace:hover, .portada-bajar:hover, .navidad button:hover, .navidad a:hover { text-decoration-color: #111; }
 
+  /* PORTADA */
+  /* el vídeo (vertical) en el centro, con su proporción; a la izquierda la obra, a la derecha los prints */
+  .portada { display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: clamp(1.4rem, 4vh, 2.6rem) max(var(--margen), 4vw) clamp(3rem, 9vh, 6rem); }
+  .portada-video { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+  .portada-video video { display: block; height: min(calc(100svh - var(--alto-cabecera, 64px) - 7rem), 820px); aspect-ratio: 9 / 16; width: auto; object-fit: cover; }
+  .portada .pie { text-align: left; }
+  .portada-texto { margin: clamp(4rem, 12vh, 7rem) 0 0; display: flex; flex-direction: column; align-items: center; }
+  .portada-titulo { margin: 0 0 0.9rem; }
+  .portada-sub { margin: 0 0 1.6rem; max-width: 24rem; }
 
-  .estado { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; }
-  .vendida { color: var(--texto-tenue); }
+  /* AVISO DE NAVIDAD: una franja fina entre líneas, sin colores navideños */
+  .navidad { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin: 0 max(var(--margen), 4vw); text-align: center; }
+  .navidad[hidden] { display: none; }
+  .navidad p { margin: 0; }
+  .navidad-titulo { margin-right: 0.5rem; }
+  .navidad .acciones { display: flex; flex-wrap: wrap; gap: 0.3rem 1.5rem; }
+  .navidad button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 
   /* FILTROS */
-  .filtros { display: flex; justify-content: space-between; gap: 0.6rem 1rem; flex-wrap: wrap; margin: 0 max(var(--margen), 5vw) clamp(2.4rem, 6vh, 3.6rem); padding-top: clamp(2rem, 7vh, 4rem); }
-  .series { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
-  .series button { padding: 0; border: 0; background: none; font: inherit; text-transform: inherit; color: var(--texto-tenue); cursor: pointer; transition: color 0.25s; }
-  .series button:hover, .series button[aria-pressed='true'] { color: var(--texto); }
-  .solo-disponibles { position: relative; display: inline-flex; align-items: center; color: var(--texto-tenue); cursor: pointer; }
+  .filtros { display: flex; justify-content: space-between; gap: 0.6rem 1.5rem; flex-wrap: wrap; margin: 0 max(var(--margen), 4vw) clamp(2rem, 5vh, 3rem); padding-top: clamp(2rem, 6vh, 3.4rem); scroll-margin-top: calc(var(--alto-cabecera, 64px) + 0.5rem); }
+  .series { display: flex; flex-wrap: wrap; gap: 0.3rem 1.5rem; }
+  .series button { padding: 0; border: 0; background: none; font: inherit; color: #999; cursor: pointer; transition: color 0.25s; }
+  .series button:hover, .series button[aria-pressed='true'] { color: #222; }
+  .solo-disponibles { position: relative; display: inline-flex; align-items: center; color: #aaa; cursor: pointer; }
   .solo-disponibles span { transition: color 0.25s; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-  .solo-disponibles:hover span { color: var(--texto); }
-  .solo-disponibles input:checked + span { color: var(--texto); text-decoration-line: underline; }
-  .solo-disponibles input:focus-visible + span { outline: 1px solid var(--texto); outline-offset: 3px; }
+  .solo-disponibles:hover span { color: #222; }
+  .solo-disponibles input:checked + span { color: #111; }
+  .solo-disponibles input:focus-visible + span { outline: 1px solid #222; outline-offset: 3px; }
 
-  /* LA GALERÍA: el cuadro de cerca, todas las casillas iguales */
-  /* cuatro por fila, con aire entre obras */
-  .galeria { list-style: none; margin: 0; padding: 0 max(var(--margen), 5vw); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(3rem, 6vw, 5.5rem) clamp(1.6rem, 3.6vw, 3.6rem); }
+  /* LA GALERÍA: dos por fila, grandes, con mucho aire */
+  .galeria { list-style: none; margin: 0; padding: 0 max(var(--margen), 4vw) clamp(4rem, 10vh, 7rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: clamp(4rem, 11vh, 7.5rem) clamp(1.6rem, 5vw, 5rem); }
+  .cuadro { display: flex; justify-content: center; min-width: 0; }
+  /* la figura mide lo que la foto; el pie (table-caption) toma ese mismo ancho, así el texto cuadra con el cuadro */
+  .obra { display: table; margin: 0; }
+  .pie { display: table-caption; caption-side: bottom; }
+  .pie-dentro { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-top: 0.8rem; }
+  .pie .izq { display: flex; flex-direction: column; }
   .cuadro[hidden] { display: none; }
-  .abrir { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; background: var(--fondo); cursor: pointer; overflow: hidden; }
-  .abrir :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(var(--zoom, 1)); transition: opacity 0.6s ease, transform 1s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  /* al pasar el cursor: el cuadro colgado en una casa */
-  .abrir :global(img.otra) { opacity: 0; }
+  .cuadro.ancho { grid-column: 1 / -1; }
+
+  .abrir { position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer; overflow: hidden; }
+  /* todas a la misma altura (las apaisadas, como mucho el ancho de la columna) */
+  .abrir :global(img.cuadro-solo) { display: block; width: auto; height: auto; max-height: min(66svh, 640px); max-width: min(42vw, 760px); transition: opacity 0.6s ease, transform 0.8s ease; }
+  .abrir :global(img.otra) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s ease; }
   .abrir:hover :global(img.otra), .abrir:focus-visible :global(img.otra) { opacity: 1; }
-  .abrir:hover :global(img) { transform: scale(calc(var(--zoom, 1) * 1.03)); }
-  .pie { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; margin-top: 0.8rem; }
-  .pie p { margin: 0; }
-  .titulo { font-size: 0.8rem; }
-  .datos { grid-column: 1; color: var(--texto-tenue); }
-  .pie .estado { grid-column: 2; grid-row: 1; justify-self: end; }
+  .abrir:hover :global(img.cuadro-solo:has(+ img.otra)) { opacity: 0; }
+  .abrir:hover :global(img.cuadro-solo:only-child) { transform: scale(1.015); }
+  /* el vídeo de mitad de galería: vertical, centrado, con su proporción */
+  .ancho video { display: block; height: min(86svh, 900px); aspect-ratio: 9 / 16; width: auto; object-fit: cover; }
 
-  @media (max-width: 1100px) { .galeria { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 860px) { .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 760px) {
-    .galeria { gap: 2rem 0.8rem; }
-    .pie { grid-template-columns: 1fr; }
-    .pie .estado { grid-column: 1; grid-row: auto; justify-self: start; }
+  .pie .titulo { font-size: 1rem; line-height: 1.3; }
+  .pie .medida { color: #111; font-weight: 300; font-variant-numeric: tabular-nums; }
+  .pie .precio { display: block; text-align: right; font-weight: 300; color: #111; white-space: nowrap; }
+
+  /* aparecen con un fundido al bajar (solo si el navegador no pide menos movimiento) */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js-revela) .cuadro { opacity: 0; transform: translateY(28px); transition: opacity 0.9s ease, transform 0.9s ease; }
+    :global(.js-revela) .cuadro.visto { opacity: 1; transform: none; }
   }
 
-  /* VELO Y FICHA: debajo de la barra de secciones, que sigue visible */
-  .velo { position: fixed; inset: var(--alto-cabecera, 64px) 0 0; z-index: 14; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: aparecer 0.35s ease; }
+  @media (max-width: 700px) {
+    .pintura, .visor { font-size: 0.9rem; }
+    .portada-video video { height: 68svh; }
+    .portada-texto { margin-top: 3.5rem; }
+    .ancho video { height: 72svh; }
+    .galeria { grid-template-columns: 1fr; gap: 3.5rem; }
+    .abrir :global(img.cuadro-solo) { max-width: calc(100vw - 2 * max(var(--margen), 4vw)); max-height: 70svh; }
+    .navidad { flex-direction: column; align-items: center; }
+  }
+
+  /* LA FICHA: a pantalla completa debajo de la barra de arriba; se baja dentro de ella */
   .visor {
-    position: fixed; inset: calc(var(--alto-cabecera, 64px) + 0.8rem) var(--margen) 0.8rem; z-index: 15;
+    position: fixed; inset: var(--alto-cabecera, 64px) 0 0; z-index: 15;
     width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-    background: var(--fondo); color: var(--texto); overflow: hidden;
-    box-shadow: 0 20px 60px -30px rgba(0, 0, 0, 0.35);
-    font-size: 0.72rem; letter-spacing: 0.01em;
+    background: var(--fondo); color: #444; overflow-y: auto; overscroll-behavior: contain;
   }
-  /* la obra a la izquierda, ocupando todo lo posible; la información a la derecha */
-  .visor[open] {
-    display: grid; grid-template-columns: minmax(0, 1fr) min(300px, 26vw); grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: "escena info" "miniaturas info"; animation: aparecer 0.4s ease;
-  }
+  .visor[open] { display: block; animation: aparecer 0.4s ease; }
   @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 
-  .cerrar { position: absolute; top: 1rem; right: 1.4rem; z-index: 3; padding: 0; border: 0; background: none; font: inherit; text-transform: uppercase; color: var(--texto); cursor: pointer; }
-  .cerrar:hover { opacity: 0.55; }
+  .visor-barra { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: 0.9rem max(var(--margen), 4vw); background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .contador { margin: 0; color: #888; font-variant-numeric: tabular-nums; }
+  .cerrar { padding: 0; border: 0; background: none; font: inherit; color: #111; cursor: pointer; transition: color 0.25s; }
+  .cerrar:hover { color: #999; }
 
-  .escena { grid-area: escena; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-height: 0; padding: 1.4rem 0; }
-  .lienzo { position: relative; height: 100%; min-height: 0; cursor: pointer; }
-  .lienzo :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.35s ease; }
-  .lienzo :global(img.activa) { opacity: 1; }
-  .flecha { width: 3.2rem; height: 3.2rem; margin: 0 0.6rem; padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; font-size: 1.2rem; color: var(--texto); cursor: pointer; transition: background 0.2s; }
-  .flecha:hover { background: rgba(0, 0, 0, 0.05); }
-
-  .miniaturas { grid-area: miniaturas; display: flex; justify-content: center; gap: 0.5rem; padding: 0 1rem 1.2rem; }
-  .miniaturas button { width: 52px; height: 52px; padding: 0; border: 1px solid transparent; background: none; cursor: pointer; opacity: 0.5; transition: opacity 0.2s, border-color 0.2s; }
-  .miniaturas button:hover, .miniaturas button[aria-pressed='true'] { opacity: 1; border-color: var(--texto); }
-  .miniaturas :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
-
-  /* la información: letra pequeña, con jerarquía (título, serie, precio; después los datos y el texto) */
-  .info { grid-area: info; align-self: center; max-height: 100%; overflow-y: auto; padding: 3.4rem 1.6rem 1.6rem 0.6rem; }
-  .contador { margin: 0 0 1.2rem; color: var(--texto-tenue); font-variant-numeric: tabular-nums; }
-  .info h3 { margin: 0 0 0.25rem; font-size: 0.95rem; text-transform: uppercase; }
-  .serie-obra { margin: 0 0 0.9rem; color: var(--texto-tenue); text-transform: uppercase; }
-  .info .precio { margin: 0 0 1.2rem; font-size: 0.82rem; }
-  .info .precio.vendida { font-size: 0.72rem; text-transform: uppercase; }
-  .info dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.9rem; margin: 0 0 1.2rem; padding-top: 0.9rem; border-top: 1px solid var(--linea); }
-  .info dt { color: var(--texto-tenue); text-transform: uppercase; }
-  .info dd { margin: 0; }
-  .descripcion { margin: 0 0 1.4rem; font-size: 0.76rem; line-height: 1.6; color: var(--texto-suave); }
-  .enlace { display: inline-block; padding-bottom: 0.2rem; border-bottom: 1px solid var(--texto); text-transform: uppercase; }
-  .enlace:hover { opacity: 0.6; }
-
-  @media (max-width: 760px) {
-    .visor { inset: calc(var(--alto-cabecera, 64px) + 0.4rem) 0.4rem 0.4rem; overflow-y: auto; }
-    .visor[open] { display: block; }
-    .cerrar { top: 0.8rem; right: 1rem; }
-    .escena { height: 58svh; padding: 2.6rem 0 0.6rem; grid-template-columns: auto minmax(0, 1fr) auto; }
-    .flecha { width: 2.4rem; height: 2.4rem; margin: 0 0.2rem; font-size: 1rem; }
-    .miniaturas { padding: 0.4rem 1rem 0.4rem; }
-    .info { padding: 1rem 1.2rem 1.6rem; max-height: none; overflow: visible; }
+  /* la obra a la izquierda, lo más grande posible; la información y el print a la derecha */
+  .visor-obra {
+    display: grid; grid-template-columns: minmax(0, 1fr) min(320px, 28vw); grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "escena info" "miniaturas info";
+    min-height: calc(100svh - var(--alto-cabecera, 64px) - 3rem); padding: 0 max(var(--margen), 4vw) 0 0;
   }
+  .escena { grid-area: escena; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-height: 0; height: calc(100svh - var(--alto-cabecera, 64px) - 9rem); }
+  .lienzo { position: relative; height: 100%; min-height: 0; cursor: pointer; }
+  .lienzo :global(img), .lienzo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.35s ease; }
+  .lienzo :global(img.activa), .lienzo video.activa { opacity: 1; }
+  .flecha { width: 3.2rem; height: 3.2rem; margin: 0 0.6rem; padding: 0; border: 0; background: none; font: inherit; font-size: 1.1rem; color: #bbb; cursor: pointer; transition: color 0.2s; }
+  .flecha:hover { color: #111; }
+
+  .miniaturas { grid-area: miniaturas; display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; padding: 1rem 1rem 1.2rem; }
+  .miniaturas button { width: 52px; height: 52px; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0.4; transition: opacity 0.2s; }
+  .miniaturas button:hover, .miniaturas button[aria-pressed='true'] { opacity: 1; }
+  .miniaturas :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .miniaturas .boton-video { font: inherit; color: #111; }
+
+  .info { grid-area: info; align-self: center; padding: 1rem 0 2rem 0.6rem; }
+  .info h3 { margin: 0 0 0.3rem; font-size: 1.6rem; line-height: 1.15; }
+  .serie-obra { margin: 0 0 1.6rem; font-weight: 300; }
+  .info dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 1.2rem; margin: 0 0 1.6rem; }
+  .info dt { color: #111; font-weight: 300; }
+  .info dd { margin: 0; color: #111; }
+  .info dd.vendida { color: #999; }
+  .descripcion { margin: 0 0 1.6rem; line-height: 1.75; color: #444; }
+  .aviso { margin: -0.8rem 0 1.6rem; font-weight: 300; color: #777; }
+  .enlace { display: inline-block; }
+
+  /* el print: sin recuadro ni botón; separado por aire, con el precio en negrita */
+  .print { margin: 2.2rem 0; }
+  .print-titulo { margin: 0 0 0.4rem; color: #111; }
+  .print-datos { margin: 0 0 0.9rem; font-weight: 300; }
+  .print-precio { margin: 0 0 0.9rem; font-size: 1.2rem; font-weight: 700; color: #000; }
+  .enlace.fuerte { text-decoration-color: #111; }
+  .enlace.fuerte:hover { color: #6b6b6b; text-decoration-color: #6b6b6b; }
+
+  /* VER MÁS COMO ESTE */
+  .mas { padding: clamp(4rem, 12vh, 7rem) max(var(--margen), 4vw) clamp(3rem, 8vh, 5rem); }
+  .mas h4 { margin: 0 0 2rem; }
+  .mas ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.6rem clamp(1rem, 2vw, 2rem); }
+  .mas button { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .mas-foto { position: relative; display: block; width: 100%; aspect-ratio: 1; margin-bottom: 0.6rem; }
+  .mas-foto :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transition: opacity 0.3s; }
+  .mas button:hover :global(img) { opacity: 0.75; }
+  .mas .titulo { font-weight: 400; }
+  .mas .medida { font-weight: 300; }
+
+  @media (max-width: 1000px) { .mas ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) {
+    .visor-obra { display: block; min-height: 0; padding: 0; }
+    .escena { height: 56svh; }
+    .flecha { width: 2.4rem; height: 2.4rem; margin: 0 0.2rem; font-size: 1rem; }
+    .miniaturas { padding: 0.6rem 1rem; }
+    .info { padding: 1rem max(var(--margen), 4vw) 2rem; }
+    .mas ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* FICHA TÉCNICA: letra de máquina de escribir, pequeña y limpia (como los pies de un catálogo);
+     el título de la obra en mayúsculas, luego año, técnica, medidas… cada dato en su línea */
+  .ficha { font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 0.72rem; font-weight: 300; line-height: 1.75; letter-spacing: 0; color: #666; text-transform: none; }
+  .ficha .linea { display: block; margin: 0; font: inherit; color: inherit; text-transform: none; letter-spacing: inherit; }
+  .ficha .titulo { font: inherit; font-weight: 400; text-transform: uppercase; color: #333; }
+  .ficha strong { font-weight: 500; color: #333; }
+  .pie.ficha { padding-top: 0.8rem; }
+  .info .ficha-obra { margin: 0 0 2rem; }
+  .info .print { margin: 0 0 2.2rem; }
+  .print .precio { margin: 0.5rem 0 0.9rem; font-size: 0.86rem; }
+  .print .enlace { font-family: var(--fuente); font-size: 0.9rem; }
+  .info .aviso { font-family: 'DM Mono', ui-monospace, monospace; font-size: 0.7rem; font-weight: 300; }
+  .mas .ficha { margin-top: 0.1rem; }
 </style>
 
 <script>
@@ -242,33 +472,45 @@ const ficha = (o: (typeof obras)[number]) => [o.medidas && `${o.medidas.replace(
   const seccion = document.querySelector<HTMLElement>('[data-pintura]')!;
   const cuadros = [...seccion.querySelectorAll<HTMLElement>('[data-cuadro]')];
 
+  // ── aparecen al bajar ──
+  if ('IntersectionObserver' in window) {
+    html.classList.add('js-revela');
+    const io = new IntersectionObserver((entradas) => entradas.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    cuadros.forEach((c) => io.observe(c));
+  }
+
   // ── LA FICHA DE CADA OBRA ──
   const visores = [...document.querySelectorAll<HTMLDialogElement>('[data-visor]')];
-  const velo = document.querySelector<HTMLElement>('[data-velo]')!;
   const visorAbierto = () => visores.find((v) => v.open);
   // las obras que se ven en la galería (según los filtros), en su orden: por ellas se pasa con las flechas
   const visibles = () => cuadros.filter((li) => !li.hidden).map((li) => document.getElementById(li.dataset.obra!) as HTMLDialogElement);
 
   function mostrarFoto(v: HTMLDialogElement, n: number) {
-    const fotos = [...v.querySelectorAll<HTMLElement>('[data-foto]')];
+    const fotos = [...v.querySelectorAll<HTMLElement>('.lienzo [data-foto]')];
     const i = (n + fotos.length) % fotos.length;
-    fotos.forEach((f, j) => f.classList.toggle('activa', j === i));
-    v.querySelectorAll<HTMLButtonElement>('[data-ver-foto]').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    fotos.forEach((f, j) => {
+      f.classList.toggle('activa', j === i);
+      if (f instanceof HTMLVideoElement) j === i ? f.play().catch(() => {}) : f.pause();
+    });
+    v.querySelectorAll<HTMLButtonElement>('[data-ver-foto]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.verFoto) === i)));
     v.dataset.foto = String(i);
   }
 
-  function abrirVisor(v: HTMLDialogElement | undefined) {
+  function abrirVisor(v: HTMLDialogElement | null | undefined) {
     if (!v) return;
-    visores.forEach((x) => x !== v && x.open && x.close());
-    // las fotos de esta obra se cargan ahora (y se empieza por el cuadro)
-    v.querySelectorAll<HTMLImageElement>('img').forEach((img) => (img.loading = 'eager'));
+    visores.forEach((x) => { if (x !== v && x.open) { x.querySelectorAll('video').forEach((vid) => vid.pause()); x.close(); } });
+    v.querySelectorAll<HTMLImageElement>('.visor-obra img').forEach((img) => (img.loading = 'eager'));
     mostrarFoto(v, 0);
     const lista = visibles();
     const pos = lista.indexOf(v);
     v.querySelector<HTMLElement>('[data-contador]')!.textContent = pos >= 0 ? `${String(pos + 1).padStart(2, '0')} / ${String(lista.length).padStart(2, '0')}` : '';
-    // sin "modal": así la barra de secciones de arriba sigue funcionando
+    // sin "modal": así la barra de secciones de arriba sigue funcionando; la página de debajo no se mueve
     if (!v.open) v.show();
-    velo.hidden = false;
+    v.scrollTop = 0;
+    html.style.overflow = 'hidden';
+    history.replaceState(null, '', `#${v.id}`);
   }
   const pasar = (paso: number) => {
     const v = visorAbierto();
@@ -277,11 +519,14 @@ const ficha = (o: (typeof obras)[number]) => [o.medidas && `${o.medidas.replace(
     const pos = lista.indexOf(v);
     abrirVisor(lista[(pos + paso + lista.length) % lista.length]);
   };
-  const cerrarTodo = () => { visores.forEach((v) => v.open && v.close()); velo.hidden = true; };
-  velo.addEventListener('click', cerrarTodo);
+  const cerrarTodo = () => {
+    visores.forEach((v) => { if (v.open) { v.querySelectorAll('video').forEach((vid) => vid.pause()); v.close(); } });
+    html.style.overflow = '';
+    history.replaceState(null, '', location.pathname);
+  };
   document.addEventListener('keydown', (e) => {
     if (!visorAbierto()) return;
-    if (e.key === 'Escape') cerrarTodo();
+    if (e.key === 'Escape') { e.preventDefault(); cerrarTodo(); }
     if (e.key === 'ArrowRight') pasar(1);
     if (e.key === 'ArrowLeft') pasar(-1);
   });
@@ -290,10 +535,8 @@ const ficha = (o: (typeof obras)[number]) => [o.medidas && `${o.medidas.replace(
     v.querySelector('[data-siguiente-obra]')!.addEventListener('click', () => pasar(1));
     v.querySelector('[data-anterior-obra]')!.addEventListener('click', () => pasar(-1));
     v.querySelector('[data-cerrar]')!.addEventListener('click', cerrarTodo);
-    // las otras fotos de la obra: con las miniaturas, o pulsando sobre la imagen
     v.querySelectorAll<HTMLButtonElement>('[data-ver-foto]').forEach((b) => b.addEventListener('click', () => mostrarFoto(v, Number(b.dataset.verFoto))));
     v.querySelector('.lienzo')!.addEventListener('click', () => mostrarFoto(v, Number(v.dataset.foto ?? 0) + 1));
-    // en el móvil: deslizar a los lados pasa de obra
     const escena = v.querySelector<HTMLElement>('[data-escena]')!;
     let x0 = 0, y0 = 0;
     escena.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
@@ -303,23 +546,39 @@ const ficha = (o: (typeof obras)[number]) => [o.medidas && `${o.medidas.replace(
     });
   });
 
+  // cualquier botón que abre una obra (galería, portada, "ver más como este")
+  document.querySelectorAll<HTMLButtonElement>('[data-abrir]').forEach((b) => b.addEventListener('click', () => abrirVisor(document.getElementById(b.dataset.abrir!) as HTMLDialogElement)));
+
   // ── filtros ──
-  const botonesSerie = [...seccion.querySelectorAll<HTMLButtonElement>('[data-serie]')].filter((b) => b.tagName === 'BUTTON');
+  const botonesSerie = [...seccion.querySelectorAll<HTMLButtonElement>('button[data-serie]')];
   const disponibles = seccion.querySelector<HTMLInputElement>('[data-disponibles]')!;
   let serie = 'todas';
   const filtrar = () => {
     cuadros.forEach((li) => (li.hidden = !((serie === 'todas' || li.dataset.serie === serie) && !(disponibles.checked && li.hasAttribute('data-vendida')))));
   };
-  botonesSerie.forEach((b) => b.addEventListener('click', () => {
-    serie = b.dataset.serie!;
-    botonesSerie.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  const elegirSerie = (id: string) => {
+    serie = id;
+    botonesSerie.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.serie === id)));
     filtrar();
-  }));
+  };
+  botonesSerie.forEach((b) => b.addEventListener('click', () => elegirSerie(b.dataset.serie!)));
   disponibles.addEventListener('change', filtrar);
 
-  // botones de la galería
-  seccion.querySelectorAll<HTMLButtonElement>('[data-abrir]').forEach((b) => b.addEventListener('click', () => abrirVisor(document.getElementById(b.dataset.abrir!) as HTMLDialogElement)));
+  // bajar a la galería
+  const filtros = seccion.querySelector<HTMLElement>('.filtros')!;
+  const bajar = () => filtros.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  seccion.querySelector('[data-bajar]')?.addEventListener('click', (e) => { e.preventDefault(); bajar(); });
 
-  // si se llega con un enlace a una obra (p. ej. desde la home), se abre directamente
+  // aviso de Navidad: se esconde solo pasada su fecha; "ver dibujos" filtra la serie Open
+  const navidad = seccion.querySelector<HTMLElement>('[data-navidad]');
+  if (navidad && new Date() > new Date(`${navidad.dataset.navidad}T23:59:59`)) navidad.hidden = true;
+  seccion.querySelectorAll<HTMLButtonElement>('[data-ir]').forEach((b) => b.addEventListener('click', () => {
+    disponibles.checked = true;
+    elegirSerie(b.dataset.ir!);
+    bajar();
+  }));
+
+  // enlaces directos: #obra-<id> abre la obra; #prints baja a la galería
   if (location.hash.startsWith('#obra-')) setTimeout(() => abrirVisor(document.getElementById(location.hash.slice(1)) as HTMLDialogElement), 300);
+  else if (location.hash === '#prints') setTimeout(bajar, 300);
 </script>

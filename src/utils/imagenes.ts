@@ -10,6 +10,16 @@ export function imagen(ruta: string): ImageMetadata {
   return encontrada.default;
 }
 
+// Los vídeos (.mp4) de src/assets: Astro solo da su dirección, no los optimiza.
+const videos = import.meta.glob<string>('/src/assets/**/*.mp4', { eager: true, query: '?url', import: 'default' });
+
+// Devuelve la dirección del primer vídeo de una carpeta, o undefined si no tiene.
+export function videoDe(carpeta: string): string | undefined {
+  const prefijo = `/src/assets/${carpeta.replace(/\/$/, '')}/`;
+  const ruta = Object.keys(videos).sort().find((r) => r.startsWith(prefijo) && !r.slice(prefijo.length).includes('/'));
+  return ruta ? videos[ruta] : undefined;
+}
+
 // Devuelve todas las imágenes de una carpeta, ordenadas por nombre (sin extensión),
 // de modo que "desglose" va antes que "desglose-mockup" y que "desglose-mockup-2".
 export function imagenesDe(carpeta: string): ImageMetadata[] {

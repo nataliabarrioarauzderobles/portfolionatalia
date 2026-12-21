@@ -1,5 +1,5 @@
 ---
-// OBRAS POR ENCARGO (dentro de Colaboremos): sencillo y sin carga de texto.
+// OBRAS POR ENCARGO (dentro de Encargos, la página /colaboremos): sencillo y sin carga de texto.
 //  · El título, la foto en el centro y una frase.
 //  · Dos botones: "Preguntas frecuentes" (se despliegan ahí mismo) y "Contacta conmigo" (abre WhatsApp).
 // Las respuestas de las preguntas frecuentes se cambian aquí abajo, en "dudas".
@@ -49,8 +49,8 @@ const tx = {
     </figure>
     <p class="frase">{tx.frase}</p>
     <p class="botones">
-      <button type="button" class="accion" data-abrir-dudas aria-expanded="false" aria-controls="dudas">{tx.preguntas} ↓</button>
-      <a class="accion" href={enlaceWhatsApp(tx.mensaje)} target="_blank" rel="noopener">{tx.contactar} →</a>
+      <button type="button" class="accion" data-abrir-dudas aria-expanded="false" aria-controls="dudas">{tx.preguntas}</button>
+      <a class="accion principal" href={enlaceWhatsApp(tx.mensaje)} target="_blank" rel="noopener">{tx.contactar}</a>
     </p>
 
     <div class="dudas" id="dudas" hidden>
@@ -71,8 +71,11 @@ const tx = {
   .foto :global(img) { display: block; height: min(46svh, 440px); width: auto; max-width: 80vw; object-fit: cover; }
   .frase { margin: 1.8rem 0 1.6rem; font-size: 0.95rem; line-height: 1.6; color: #444; }
   .botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem 2.4rem; margin: 0; }
-  .accion { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--texto); transition: color 0.25s ease; }
-  .accion:hover, .accion:focus-visible { color: var(--texto-tenue); }
+  /* como los demás "botones" de la web: texto con una raya fina debajo */
+  .accion { padding: 0 0 0.2rem; border: 0; border-bottom: 1px solid #cfcfcf; background: none; font: inherit; font-size: 0.95rem; cursor: pointer; color: var(--texto); transition: border-color 0.25s ease, color 0.25s ease; }
+  .accion.principal { border-color: var(--texto); }
+  .accion:hover, .accion:focus-visible { border-color: var(--texto); }
+  .accion.principal:hover, .accion.principal:focus-visible { color: var(--texto-suave); border-color: var(--texto-suave); }
 
   /* PREGUNTAS FRECUENTES: se despliegan al pulsar */
   .dudas { width: 100%; margin-top: clamp(2.5rem, 6vh, 3.5rem); text-align: left; border-top: 1px solid var(--linea); scroll-margin-top: 6rem; animation: aparecer 0.4s ease; }
