@@ -8,7 +8,7 @@
 // Los textos en español vienen del cuadernillo CUADERNILLO_VENEZUELA; los ingleses son traducción.
 
 export type Serie = 'formas' | 'open' | 'interfaces' | 'sueltas';
-export type Tecnica = 'oleo' | 'mixta' | 'acrilico' | 'acrilicoMadera' | 'mixtaMadera' | 'digital';
+export type Tecnica = 'oleo' | 'mixta' | 'acrilico' | 'acrilicoMadera' | 'mixtaMadera' | 'mixtaPapel' | 'digital';
 type Texto = { es: string; en: string };
 
 export interface Obra {
@@ -19,6 +19,7 @@ export interface Obra {
   vendida?: boolean;
   tecnica?: Tecnica; // solo si es distinta de la de su serie (p. ej. en las obras sueltas)
   texto?: Texto;     // descripción de la obra (se lee en el visor, plegada)
+  dibujo?: boolean;  // dibujo original en papel: va en el bloque "Dibujos" de Pintura
   print?: string | false; // medidas del print en cm, ancho x alto, solo si quieres otras distintas de las automáticas; false = sin print
 }
 
@@ -30,6 +31,14 @@ export const prints = {
   edicion: 50,     // copias de cada obra, numeradas
   // campaña de Navidad: el aviso de arriba en Pintura se ve hasta "hasta" (incluido)
   navidad: { ultimoPedido: '2 de enero', ultimoPedidoEn: '2 January', hasta: '2027-01-06' },
+};
+
+// DIBUJOS ORIGINALES (serie Open, papel A5). Fotos en src/assets/pintura/open/open-01 … open-17.
+// Cuando se venda uno, pon su número en "vendidos": por ejemplo [3, 12].
+export const dibujos = {
+  total: 17,
+  precio: 100,     // euros
+  vendidos: [] as number[],
 };
 
 export interface SerieObras {
@@ -123,18 +132,12 @@ export const series: SerieObras[] = [
       en: 'After DE-formando, the restraint of form gave way to an explosion of colour and experimentation. A more intuitive, free stage, where the mix of techniques, materials and colours becomes an almost overflowing creative impulse.',
     },
     obras: [
-      // Obras sobre papel, todas de 14,8 x 21 cm (A5), originales a 100 € (este precio sí se ve en la web)
-      { id: 'open-iii', titulo: 'Open III', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-iv', titulo: 'Open IV', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-v', titulo: 'Open V', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-vi', titulo: 'Open VI', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-vii', titulo: 'Open VII', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-viii', titulo: 'Open VIII', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-ix', titulo: 'Open IX', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-x', titulo: 'Open X', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-xi', titulo: 'Open XI', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-xii', titulo: 'Open XII', medidas: '14,8 x 21', precio: 100, print: false },
-      { id: 'open-xiii', titulo: 'Open XIII', medidas: '14,8 x 21', precio: 100, print: false },
+      // DIBUJOS: 17 originales sobre papel A5, a 100 € (este precio sí se ve en la web). Salen de "dibujos", aquí arriba.
+      // Sustituyen a Open III–XIII: varios son esos mismos papeles, que Tali siguió pintando.
+      ...Array.from({ length: dibujos.total }, (_, i): Obra => ({
+        id: `open-${String(i + 1).padStart(2, '0')}`, titulo: `Open ${i + 1}/${dibujos.total}`, medidas: '14,8 x 21',
+        precio: dibujos.precio, tecnica: 'mixtaPapel', print: false, dibujo: true, vendida: dibujos.vendidos.includes(i + 1),
+      })),
       // vendidas
       { id: 'open-i', titulo: 'Open I', medidas: '120 x 90', vendida: true },
       { id: 'open-ii', titulo: 'Open II', medidas: '85 x 66', vendida: true },

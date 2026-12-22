@@ -4,14 +4,15 @@
 //  · Hasta Reyes, el aviso de Navidad (prints, dibujos originales y tarjeta regalo); se quita solo.
 //  · Bajando, los cuadros de dos en dos, grandes, con título, medidas y "Print · 150 €". A mitad, el vídeo de Vitral a todo el ancho.
 //    Al pasar el cursor, el cuadro en un espacio (foto real o simulación), si tiene. Aparecen con un fundido al bajar.
+//  · Después de ese vídeo, el bloque DIBUJOS: los originales en papel (serie Open), pequeños y juntos, con su precio.
 //  · Al pulsar una obra se abre su ficha, a pantalla completa debajo de la barra de arriba:
 //    la obra en grande (con sus otras fotos y su vídeo en miniaturas), la información y el print a la derecha,
 //    y bajando, "Ver más como este" con otras obras de la misma serie. Con "Cerrar" o Esc se vuelve a la galería
 //    en el mismo sitio. Con las flechas (o deslizando, o con ← →) se pasa a la obra anterior o siguiente.
 //  · Filtros: por serie y "solo disponibles" (los originales; los prints están siempre).
-//  · Enlaces: /pintura#obra-<id> abre esa obra; /pintura#prints baja a la galería.
+//  · Enlaces: /pintura#obra-<id> abre esa obra; /pintura#prints baja a la galería; /pintura#dibujos enseña los dibujos.
 import { Image } from 'astro:assets';
-import { series, prints } from '../data/obras';
+import { series, prints, dibujos } from '../data/obras';
 import { textos, type Idioma } from '../i18n/textos';
 import { enlaceWhatsApp, rutaIdioma } from '../utils/enlaces';
 import { imagenesDe, videoDe } from '../utils/imagenes';
@@ -31,7 +32,9 @@ const tx = {
     portada: 'Todas las obras, en print', portadaSub: `Limited edition de ${prints.edicion} prints por obra, firmados y numerados a mano.`,
     verObras: 'Ver las obras',
     navidadTitulo: 'Navidad y Reyes',
-    navidadTexto: `Pide antes del ${prints.navidad.ultimoPedido} y llega para Reyes. También dibujos originales en papel, a 100 €.`,
+    navidadTexto: `Pide antes del ${prints.navidad.ultimoPedido} y llega para Reyes. También dibujos originales en papel, a ${dibujos.precio} €.`,
+    dibujos: 'Dibujos', dibujosTitulo: 'Dibujos originales',
+    dibujosTexto: `${dibujos.total} piezas únicas de la serie Open, sobre papel A5 (14,8 × 21 cm).`, cadaUno: 'cada una',
     verDibujos: 'Ver dibujos', tarjeta: 'Regalar una tarjeta',
     mensajeTarjeta: 'Hola Natalia, quiero regalar una tarjeta regalo para un print o un dibujo de tu web.',
   },
@@ -46,7 +49,9 @@ const tx = {
     portada: 'Every work, as a print', portadaSub: `A limited edition of ${prints.edicion} prints per work, hand signed and numbered.`,
     verObras: 'See the works',
     navidadTitulo: 'Christmas gifts',
-    navidadTexto: `Order by ${prints.navidad.ultimoPedidoEn} for delivery by Epiphany (6 January) in Spain. Original works on paper too, €100.`,
+    navidadTexto: `Order by ${prints.navidad.ultimoPedidoEn} for delivery by Epiphany (6 January) in Spain. Original drawings on paper too, €${dibujos.precio}.`,
+    dibujos: 'Drawings', dibujosTitulo: 'Original drawings',
+    dibujosTexto: `${dibujos.total} one-of-a-kind pieces from the Open series, on A5 paper (14.8 × 21 cm).`, cadaUno: 'each',
     verDibujos: 'See drawings', tarjeta: 'Give a gift card',
     mensajeTarjeta: 'Hi Natalia, I would like to give a gift card for a print or a drawing from your website.',
   },
@@ -125,8 +130,14 @@ const galeria: O[] = [
 const posCorte = 6;
 
 // "Ver más como este": otras obras de la misma serie (si son pocas, se completa con otras)
-const todas = corteObra ? [...galeria.slice(0, posCorte), corteObra, ...galeria.slice(posCorte)] : galeria;
+const enPapel = galeria.filter((o) => o.dibujo);
+const cuadrosGrandes = galeria.filter((o) => !o.dibujo);
+const antes = corteObra ? [...cuadrosGrandes.slice(0, posCorte), corteObra] : cuadrosGrandes.slice(0, posCorte);
+const despues = cuadrosGrandes.slice(posCorte);
+const todas = [...antes, ...enPapel, ...despues];
 const parecidas = (o: O) => {
+  // en los dibujos, los seis siguientes (dando la vuelta), para que se vayan descubriendo todos
+  if (o.dibujo) { const i = enPapel.indexOf(o); return [...enPapel.slice(i + 1), ...enPapel.slice(0, i)].slice(0, 6); }
   const misma = todas.filter((x) => x !== o && x.serie.id === o.serie.id);
   const otras = todas.filter((x) => x !== o && x.serie.id !== o.serie.id);
   return [...misma, ...otras].slice(0, 6);
@@ -173,14 +184,31 @@ const tecnica = (o: O) => (o.tecnica ?? o.serie.tecnica) ? t.tecnicas[(o.tecnica
   <div class="filtros" id="prints">
     <div class="series" role="group" aria-label={t.pinturaTitulo}>
       <button type="button" data-serie="todas" aria-pressed="true">{t.todas}</button>
-      {series.map((s) => <button type="button" data-serie={s.id} aria-pressed="false">{t.series[s.id]}</button>)}
+      {series.map((s) => <button type="button" data-serie={s.id} aria-pressed="false">{s.id === 'open' ? `${tx.dibujos} · ${t.series[s.id]}` : t.series[s.id]}</button>)}
     </div>
     <label class="solo-disponibles"><input type="checkbox" class="solo-lector" data-disponibles /><span>{t.soloDisponibles}</span></label>
   </div>
 
   <!-- LA GALERÍA: de dos en dos -->
   <ul class="galeria">
-    {todas.map((o, i) => (
+    {[...antes, 'dibujos' as const, ...despues].map((o, i) => o === 'dibujos' ? (
+      <li class="dibujos" data-dibujos>
+        <div class="dibujos-cabeza">
+          <h2>{tx.dibujosTitulo}</h2>
+          <p>{tx.dibujosTexto} <strong>{euros(dibujos.precio)}</strong> {tx.cadaUno}.</p>
+        </div>
+        <ul>
+          {enPapel.map((d) => (
+            <li class="dibujo" data-cuadro data-obra={`obra-${d.id}`} data-serie={d.serie.id} data-vendida={d.vendida ? '' : undefined}>
+              <button type="button" data-abrir={`obra-${d.id}`} aria-label={`${t.verObra}: ${d.titulo}`}>
+                <Image src={d.portada} alt={d.titulo} widths={[300, 500, 800]} sizes="(max-width: 700px) 44vw, (max-width: 1100px) 22vw, 14vw" loading="lazy" />
+              </button>
+              <p class="ficha"><span class="linea"><span class="titulo">{d.titulo}</span></span><span class="linea">{d.vendida ? `${t.vendida}.` : <strong>{euros(d.precio!)}</strong>}</span></p>
+            </li>
+          ))}
+        </ul>
+      </li>
+    ) : (
       <li class:list={['cuadro', { ancho: o === corteObra }]} data-cuadro data-obra={`obra-${o.id}`} data-serie={o.serie.id} data-vendida={o.vendida ? '' : undefined}>
         <figure class="obra">
         <button type="button" class="abrir" data-abrir={`obra-${o.id}`} aria-label={`${t.verObra}: ${o.titulo}`}>
@@ -242,7 +270,7 @@ const tecnica = (o: O) => (o.tecnica ?? o.serie.tecnica) ? t.tecnicas[(o.tecnica
         <div class="ficha ficha-obra">
           <h3 class="linea"><span class="titulo">{o.titulo}</span>.{o.serie.año && ` ${o.serie.año}.`}</h3>
           {tecnica(o) && <p class="linea">{tecnica(o)}.</p>}
-          {medida(o) && <p class="linea">{medida(o)}.</p>}
+          {medida(o) && <p class="linea">{medida(o)}{o.dibujo && ' (A5)'}.</p>}
           <p class="linea">{t.series[o.serie.id]}.</p>
           <p class="linea estado">{o.vendida ? `${t.vendida}.` : precioVisible(o) ? <>{tx.original}. <strong>{euros(precioVisible(o)!)}</strong></> : `${tx.disponible}.`}</p>
         </div>
@@ -343,6 +371,20 @@ const tecnica = (o: O) => (o.tecnica ?? o.serie.tecnica) ? t.tecnicas[(o.tecnica
   .pie .izq { display: flex; flex-direction: column; }
   .cuadro[hidden] { display: none; }
   .cuadro.ancho { grid-column: 1 / -1; }
+
+  /* DIBUJOS: seis por fila, pequeños y todos iguales, para verlos de un vistazo */
+  .dibujos { grid-column: 1 / -1; min-width: 0; scroll-margin-top: calc(var(--alto-cabecera, 64px) + 1.5rem); }
+  .dibujos[hidden], .dibujo[hidden] { display: none; }
+  .dibujos-cabeza { margin-bottom: 2rem; }
+  .dibujos h2 { margin: 0 0 0.3rem; font-family: 'Roboto Condensed', 'Roboto', Arial, sans-serif; font-size: 0.82rem; font-weight: 700; line-height: 1.4; text-transform: uppercase; letter-spacing: 0.03em; color: #333; }
+  .dibujos-cabeza p { margin: 0; }
+  .dibujos ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2.4rem clamp(1rem, 2vw, 2rem); }
+  .dibujo button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+  .dibujo :global(img) { display: block; width: 100%; height: auto; aspect-ratio: 148 / 210; object-fit: cover; transition: opacity 0.3s; }
+  .dibujo button:hover :global(img) { opacity: 0.8; }
+  .dibujo .ficha { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0.5rem 0 0; }
+  @media (max-width: 1100px) { .dibujos ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .dibujos ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 1rem; } }
 
   .abrir { position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer; overflow: hidden; }
   /* todas a la misma altura (las apaisadas, como mucho el ancho de la columna) */
@@ -555,6 +597,9 @@ const tecnica = (o: O) => (o.tecnica ?? o.serie.tecnica) ? t.tecnicas[(o.tecnica
   let serie = 'todas';
   const filtrar = () => {
     cuadros.forEach((li) => (li.hidden = !((serie === 'todas' || li.dataset.serie === serie) && !(disponibles.checked && li.hasAttribute('data-vendida')))));
+    // el bloque de dibujos se esconde entero si no queda ninguno a la vista
+    const bloque = seccion.querySelector<HTMLElement>('[data-dibujos]');
+    if (bloque) bloque.hidden = !bloque.querySelector('[data-cuadro]:not([hidden])');
   };
   const elegirSerie = (id: string) => {
     serie = id;
@@ -581,4 +626,14 @@ const tecnica = (o: O) => (o.tecnica ?? o.serie.tecnica) ? t.tecnicas[(o.tecnica
   // enlaces directos: #obra-<id> abre la obra; #prints baja a la galería
   if (location.hash.startsWith('#obra-')) setTimeout(() => abrirVisor(document.getElementById(location.hash.slice(1)) as HTMLDialogElement), 300);
   else if (location.hash === '#prints') setTimeout(bajar, 300);
+  else if (location.hash === '#dibujos') {
+    // sin animación, y otra vez cuando acaba de cargar todo: así quien llega de fuera cae siempre en los dibujos
+    const colocar = () => { if (!tocado) filtros.scrollIntoView({ behavior: 'instant', block: 'start' }); };
+    let tocado = false;
+    ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, () => (tocado = true), { once: true, passive: true }));
+    elegirSerie('open');
+    colocar();
+    if (document.readyState !== 'complete') window.addEventListener('load', () => setTimeout(colocar, 50), { once: true });
+    setTimeout(colocar, 600);
+  }
 </script>
