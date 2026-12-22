@@ -37,7 +37,7 @@ export const prints = {
 // Cuando se venda uno, pon su número en "vendidos": por ejemplo [3, 12].
 export const dibujos = {
   total: 17,
-  precio: 100,     // euros
+  precio: 80,      // euros
   vendidos: [] as number[],
 };
 
@@ -132,7 +132,7 @@ export const series: SerieObras[] = [
       en: 'After DE-formando, the restraint of form gave way to an explosion of colour and experimentation. A more intuitive, free stage, where the mix of techniques, materials and colours becomes an almost overflowing creative impulse.',
     },
     obras: [
-      // DIBUJOS: 17 originales sobre papel A5, a 100 € (este precio sí se ve en la web). Salen de "dibujos", aquí arriba.
+      // DIBUJOS: 17 originales sobre papel A5, a 80 € (este precio sí se ve en la web). Salen de "dibujos", aquí arriba.
       // Sustituyen a Open III–XIII: varios son esos mismos papeles, que Tali siguió pintando.
       ...Array.from({ length: dibujos.total }, (_, i): Obra => ({
         id: `open-${String(i + 1).padStart(2, '0')}`, titulo: `Open ${i + 1}/${dibujos.total}`, medidas: '14,8 x 21',
